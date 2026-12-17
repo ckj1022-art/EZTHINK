@@ -1,0 +1,421 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>角度砲台</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+/* Layout: one game screen — header strip, the protractor battlefield (canvas), and a control deck under it. Deliberate single dark look, matching the 易思數學 navy decks. */
+:root{
+  --bg:#141C30; --panel:#1F2A44; --line:#34436A; --fg:#FBF7EE; --mute:#A9B3CC;
+  --sun:#F5A54A; --mint:#9FD3C7; --rose:#F08A7E; --lilac:#C9B6E4;
+  --display:'Fredoka','Noto Sans TC',system-ui,sans-serif;
+  --body:'Noto Sans TC',system-ui,-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;justify-content:space-between}
+h1{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(24px,3.4vw,34px);letter-spacing:.02em;text-wrap:balance}
+h1 small{display:block;font-family:var(--body);font-size:13px;font-weight:700;color:var(--sun);letter-spacing:.08em}
+.levels{display:flex;gap:6px;flex-wrap:wrap}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mode{border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:16px;padding:10px 14px;text-align:left;cursor:pointer;font-family:var(--body);display:flex;flex-direction:column;gap:2px;min-width:0}
+.mode b{font-size:17px}
+.mode span{font-size:13px;color:var(--mute);line-height:1.45}
+.mode[aria-pressed="true"]{border-color:var(--mint);background:#24405A}
+.mode[aria-pressed="true"] b{color:var(--mint)}
+.numin{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.numin input{width:150px;font:700 40px var(--display);text-align:center;background:#141C30;color:var(--sun);border:2px solid var(--line);border-radius:14px;padding:6px 8px;font-variant-numeric:tabular-nums}
+.numin p{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
+canvas.drag{cursor:crosshair}
+.chip{border:2px solid var(--line);background:transparent;color:var(--fg);font:700 14px var(--body);padding:7px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--sun);border-color:var(--sun);color:#1F2A44}
+.chip:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.hud{display:flex;gap:14px;font-family:var(--display);font-size:18px;font-variant-numeric:tabular-nums;color:var(--mute)}
+.hud b{color:var(--fg);font-size:22px}
+.stage{position:relative;background:var(--panel);border-radius:22px;overflow:hidden;border:2px solid var(--line)}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+.msg{margin:12px 12px 0;text-align:center;min-height:3.2em;
+  background:#141C30;border:2px solid var(--line);border-radius:14px;padding:8px 14px;font-size:clamp(14px,2vw,18px);line-height:1.5}
+.msg b{color:var(--sun)}
+.deck{display:grid;grid-template-columns:auto 1fr auto;gap:14px 18px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:14px 18px}
+.readout{display:flex;align-items:baseline;gap:4px;font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums}
+.readout output{font-size:clamp(46px,7vw,64px);line-height:1;color:var(--sun);min-width:2.3em;text-align:right}
+.readout span{font-size:28px;color:var(--sun)}
+.readout em{font-style:normal;font:700 13px var(--body);color:var(--mute);display:block}
+.dial{display:flex;flex-direction:column;gap:8px;min-width:0}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps button{flex:1 1 0;min-width:52px;border:2px solid var(--line);background:#26345A;color:var(--fg);font:600 18px var(--display);border-radius:12px;padding:8px 0;cursor:pointer}
+.steps button:active{transform:translateY(1px)}
+input[type=range]{direction:rtl;width:100%;accent-color:var(--sun);height:28px}
+.fire{justify-self:end;border:0;background:var(--rose);color:#1F2A44;font:700 24px var(--display);padding:16px 26px;border-radius:18px;cursor:pointer;box-shadow:0 5px 0 #B65A50;letter-spacing:.06em}
+.fire:active{transform:translateY(3px);box-shadow:0 2px 0 #B65A50}
+.fire:disabled{opacity:.45;cursor:default}
+.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mute);align-items:center}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opts input{accent-color:var(--mint);width:18px;height:18px}
+.how{font-size:14px;line-height:1.7;color:var(--mute)}
+.how b{color:var(--fg)}
+.over[hidden]{display:none}
+.over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,28,48,.82);padding:16px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:22px 26px;text-align:center;max-width:420px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-family:var(--display);font-size:30px}
+.card p{margin:0;line-height:1.6}
+.stars{font-size:40px;letter-spacing:6px;color:var(--sun)}
+.card button{border:0;background:var(--sun);color:#1F2A44;font:700 18px var(--body);padding:12px 18px;border-radius:14px;cursor:pointer}
+footer{font-size:12px;color:var(--mute);text-align:center}
+@media (max-width:640px){
+  .modes{grid-template-columns:1fr}
+  .deck{grid-template-columns:1fr auto;padding:12px}
+  .dial{grid-column:1/-1;order:3}
+  .fire{padding:14px 18px;font-size:20px}
+  .kb{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1><small>三年級・三角形 72 變・延伸小遊戲</small>角度砲台</h1>
+    <div class="levels" role="group" aria-label="關卡">
+      <button class="chip" data-lv="0" aria-pressed="true">第 1 關 看直角</button>
+      <button class="chip" data-lv="1" aria-pressed="false">第 2 關 估估看</button>
+      <button class="chip" data-lv="2" aria-pressed="false">第 3 關 神射手</button>
+    </div>
+    <div class="hud" aria-live="polite"><span>怪獸 <b id="round">1</b>/10</span><span>得分 <b id="score">0</b></span><span>最佳 <b id="best">0</b></span></div>
+  </header>
+
+  <div class="modes" role="group" aria-label="玩法">
+    <button class="mode" data-mode="0" aria-pressed="true"><b>玩法 A　看怪獸，調砲台</b><span>看到怪獸，估牠在幾度，用按鈕或拉桿調角度。</span></button>
+    <button class="mode" data-mode="1" aria-pressed="false"><b>玩法 B　聽角度，找怪獸</b><span>怪獸先躲起來，也沒有輔助線，只告訴你幾度；發射後怪獸和輔助線才出現。</span></button>
+    <button class="mode" data-mode="2" aria-pressed="false"><b>玩法 C　看怪獸，打度數</b><span>怪獸直接出現，沒有輔助線、看不到砲管，直接輸入度數發射。</span></button>
+  </div>
+
+  <div class="stage">
+    <div class="msg" id="msg" aria-live="polite">怪獸出現了！先估一估牠在<b>幾度</b>，調好砲台再按「發射」。</div>
+    <canvas id="cv" width="1100" height="600" aria-label="砲台與怪獸的角度戰場"></canvas>
+    <div class="over" id="over" hidden>
+      <div class="card">
+        <h2 id="ovTitle">打完了！</h2>
+        <div class="stars" id="ovStars">★★★</div>
+        <p id="ovText"></p>
+        <button id="again">再玩一次</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="deck">
+    <div class="readout" id="readout"><div><em>砲台角度</em><output id="deg">90</output></div><span>度</span></div>
+    <div class="numin" id="numin" hidden>
+      <input type="number" id="num" min="0" max="180" step="1" inputmode="numeric" placeholder="?" aria-label="輸入角度（0 到 180）">
+      <p>輸入 0 到 180 的度數，<br>按 Enter 或「發射」。</p>
+    </div>
+    <div class="dial" id="dial">
+      <div class="steps">
+        <button data-d="-10" aria-label="減 10 度">−10</button>
+        <button data-d="-1" aria-label="減 1 度">−1</button>
+        <button data-d="1" aria-label="加 1 度">+1</button>
+        <button data-d="10" aria-label="加 10 度">+10</button>
+      </div>
+      <input type="range" id="slider" min="0" max="180" value="90" aria-label="調整砲台角度">
+    </div>
+    <button class="fire" id="fire">發射！</button>
+    <div class="opts">
+      <label id="hideWrap"><input type="checkbox" id="hide"> 蒙眼挑戰：發射前看不到砲管</label>
+      <label><input type="checkbox" id="snd" checked> 音效</label>
+      <span class="kb">鍵盤：← → 調 1 度、↑ ↓ 調 10 度、空白鍵發射</span>
+    </div>
+  </div>
+
+  <p class="how"><b>規則</b>：砲台在下面正中間，右邊地平線是 0 度、正上方是 90 度（直角）、左邊地平線是 180 度。玩法 A 和 C 每隻怪獸有 3 發砲彈：第 1 發打中得 3 分、第 2 發 2 分、第 3 發 1 分，沒打中會提示角度要「再大一點」還是「再小一點」。玩法 B 每隻怪獸只有 1 發，打中得 3 分。玩法 B 一開始沒有輔助線，拉砲台時也看不到度數，可以拉拉桿或直接在畫面上拖曳砲管；發射後怪獸和輔助線才會出現。打完一隻會公布牠的角度，並說說牠是在直角的哪一邊。</p>
+  <footer>Design by Ray Chen／陳耿睿</footer>
+</div>
+
+<script>
+(() => {
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const W = 1100, H = 600, CX = W / 2, CY = H - 46, R = 500;
+const LV = [
+  { name: '看直角', tol: 8, guides: 30, labels: true, pick: () => [30,45,60,90,120,135,150][rnd(7)], dist: [0.55, 0.7] },
+  { name: '估估看', tol: 6, guides: 90, labels: false, pick: () => 15 + 5 * rnd(31), dist: [0.65, 0.85] },
+  { name: '神射手', tol: 4, guides: 0, labels: false, pick: () => 12 + rnd(157), dist: [0.8, 0.95] },
+];
+const COLORS = ['#9FD3C7', '#C9B6E4', '#F08A7E', '#F5A54A', '#8EC5FF'];
+const RANKS = [[27, '神射手！'], [21, '好眼力！'], [12, '越來越準了'], [0, '多練幾次會更準']];
+function rnd(n) { return Math.floor(Math.random() * n); }
+
+let mode = 0, lv = 0, round = 1, score = 0, shots = 0, ang = 90, mon = null, ball = null, boom = null, reveal = null, trails = [], busy = false, last = -1;
+let best = 0;
+const bkey = () => 'angle-cannon-best-' + mode + '-' + lv;
+const MAXSHOT = () => mode === 1 ? 1 : 3;
+
+function loadBest() { try { best = +localStorage.getItem(bkey()) || 0; } catch (e) { best = 0; } $('best').textContent = best; }
+function saveBest() { if (score > best) { best = score; try { localStorage.setItem(bkey(), best); } catch (e) {} } $('best').textContent = best; }
+
+function newMonster() {
+  const L = LV[lv]; let a;
+  do { a = L.pick(); } while (a === last);
+  last = a;
+  const d = L.dist[0] + Math.random() * (L.dist[1] - L.dist[0]);
+  mon = { a, d, c: COLORS[rnd(COLORS.length)], t: 0, alive: true, eye: Math.random(), shown: mode !== 1 };
+  shots = 0; trails = []; reveal = null; ball = null; boom = null;
+  if (mode === 1) { say(`怪獸躲在 <b style="font-size:1.3em">${a} 度</b> 的地方！把砲管轉過去，再按「發射」。（只有 1 發）`); $('deg').textContent = '？'; }
+  else if (mode === 2) { say(`怪獸出現了！牠在幾度？<b>直接輸入度數</b>再發射。（3 發砲彈，沒有輔助線）`); $('num').value = ''; $('deg').textContent = '？'; setTimeout(() => { try { $('num').focus({ preventScroll: true }); } catch (e) {} }, 50); }
+  else say(`怪獸出現了！先估一估牠在<b>幾度</b>，調好砲台再按「發射」。（3 發砲彈）`);
+  $('fire').disabled = false;
+}
+function startGame() {
+  clearTimeout(nextT); ball = null; boom = null; busy = false;
+  round = 1; score = 0; $('over').hidden = true; updHud(); loadBest(); newMonster();
+}
+function updHud() { $('round').textContent = round; $('score').textContent = score; }
+function say(h) { $('msg').innerHTML = h; }
+function setAng(v) { ang = Math.max(0, Math.min(180, Math.round(v))); $('deg').textContent = (mode === 1 && reveal === null) || mode === 2 && reveal === null && !busy ? '？' : ang; $('slider').value = ang; }
+const pt = (a, r) => [CX + Math.cos(a * Math.PI / 180) * r, CY - Math.sin(a * Math.PI / 180) * r];
+function side(a) { return a === 90 ? '剛好是直角' : a < 90 ? '比直角小' : '比直角大'; }
+
+// ---------- sound ----------
+let ac = null;
+function tone(f0, f1, dur, type = 'square', vol = .15) {
+  if (!$('snd').checked) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+
+// ---------- shooting ----------
+function fire() {
+  if (busy || !mon || !mon.alive) return;
+  if (mode === 2) {
+    const v = $('num').value.trim();
+    if (v === '' || isNaN(+v) || +v < 0 || +v > 180) { say('請先輸入 0 到 180 之間的度數，再按「發射」。'); return; }
+    ang = Math.round(+v); $('slider').value = ang;
+  }
+  busy = true; $('deg').textContent = ang; shots++; $('fire').disabled = true;
+  ball = { a: ang, r: 60, hit: Math.abs(ang - mon.a) <= LV[lv].tol };
+  tone(180, 60, .35, 'sawtooth', .18);
+}
+function land() {
+  const hit = ball.hit, a = ball.a;
+  trails.push(a); mon.shown = true;
+  if (hit) {
+    const p = pt(mon.a, mon.d * R), m0 = mon;
+    const pop = () => { if (mon !== m0) return; boom = { x: p[0], y: p[1], t: 0, parts: Array.from({ length: 26 }, () => ({ a: Math.random() * 6.28, v: 2 + Math.random() * 6, c: COLORS[rnd(5)] })) }; mon.alive = false; };
+    if (mode === 1) setTimeout(pop, 900); else pop();
+    const g = mode === 1 ? 3 : 4 - shots; score += g; updHud();
+    tone(520, 1040, .25, 'triangle', .2);
+    reveal = a;
+    say(`打中了！+${g} 分　怪獸在 <b>${mon.a} 度</b>，你打 ${a} 度，${mon.a === a ? '一模一樣' : '只差 ' + Math.abs(mon.a - a) + ' 度'}。牠的角度<b>${side(mon.a)}</b>。`);
+    nextLater();
+  } else if (shots >= MAXSHOT()) {
+    reveal = a;
+    tone(300, 120, .4, 'triangle', .15);
+    if (mode === 1) say(`沒打中！怪獸在 <b>${mon.a} 度</b>（${side(mon.a)}），你的砲管轉到 <b>${a} 度</b>，${mon.a > a ? '轉太少了' : '轉太多了'}，差 ${Math.abs(mon.a - a)} 度。`);
+    else say(`${MAXSHOT()} 發都用完了。怪獸在 <b>${mon.a} 度</b>（${side(mon.a)}），最後一發打 ${a} 度，差 ${Math.abs(mon.a - a)} 度。看看量角器記住這個位置！`);
+    nextLater();
+  } else {
+    tone(300, 160, .25, 'triangle', .12);
+    const more = mon.a > a;
+    const far = Math.abs(mon.a - a) > 20 ? '差很多，' : '很接近了，';
+    say(`沒打中！你打 ${a} 度，${far}角度要<b>${more ? '再大一點' : '再小一點'}</b>${mode === 2 ? '' : `（砲管往${more ? '左' : '右'}轉）`}。還有 ${MAXSHOT() - shots} 發。`);
+    busy = false; $('fire').disabled = false;
+    if (mode === 2) { $('num').select(); $('deg').textContent = '？'; }
+  }
+  if (reveal !== null) $('deg').textContent = a;
+  ball = null;
+}
+let nextT = 0;
+function nextLater() {
+  clearTimeout(nextT); nextT = setTimeout(() => {
+    if (round >= 10) { saveBest(); endGame(); busy = false; return; }
+    round++; updHud(); busy = false; newMonster();
+  }, 2600);
+}
+function endGame() {
+  const s = score, st = s >= 27 ? 3 : s >= 18 ? 2 : s >= 9 ? 1 : 0;
+  $('ovStars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
+  $('ovTitle').textContent = RANKS.find(r => s >= r[0])[1];
+  $('ovText').textContent = `玩法 ${'ABC'[mode]}・第 ${lv + 1} 關「${LV[lv].name}」：10 隻怪獸，得到 ${s} 分（滿分 30）。${lv < 2 && s >= 21 ? '可以挑戰下一關了！' : '再玩一次，看看能不能更準。'}`;
+  $('over').hidden = false; $('fire').disabled = true;
+}
+
+// ---------- drawing ----------
+function drawField() {
+  ctx.clearRect(0, 0, W, H);
+  // stars
+  ctx.fillStyle = 'rgba(251,247,238,.35)';
+  for (let i = 0; i < 40; i++) { const x = (i * 263) % W, y = (i * 137) % (H - 120); ctx.fillRect(x, y, 2, 2); }
+  // field
+  ctx.beginPath(); ctx.arc(CX, CY, R, Math.PI, 0); ctx.closePath();
+  ctx.fillStyle = '#25335A'; ctx.fill();
+  ctx.strokeStyle = '#34436A'; ctx.lineWidth = 3; ctx.stroke();
+  // inner rings
+  ctx.strokeStyle = 'rgba(169,179,204,.14)'; ctx.lineWidth = 1.5;
+  [0.33, 0.66].forEach(f => { ctx.beginPath(); ctx.arc(CX, CY, R * f, Math.PI, 0); ctx.stroke(); });
+  const L = LV[lv], full = reveal !== null, bare = (mode === 2 || mode === 1) && !full;
+  // ticks every 10°
+  if (!bare) for (let a = 0; a <= 180; a += 10) {
+    const [x1, y1] = pt(a, R), [x2, y2] = pt(a, R - (a % 30 === 0 ? 22 : 12));
+    ctx.strokeStyle = 'rgba(251,247,238,.45)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  // guide lines
+  const g = full ? 30 : bare ? 0 : L.guides;
+  if (g) for (let a = g; a < 180; a += g) {
+    const [x, y] = pt(a, R);
+    ctx.setLineDash(a === 90 ? [] : [6, 8]);
+    ctx.strokeStyle = a === 90 ? 'rgba(245,165,74,.55)' : 'rgba(159,211,199,.28)'; ctx.lineWidth = a === 90 ? 3 : 2;
+    ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(x, y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // 90° marker always: right-angle square
+  if (!bare) { ctx.strokeStyle = 'rgba(245,165,74,.8)'; ctx.lineWidth = 2.5; ctx.strokeRect(CX, CY - 26, 26, 26); }
+  // labels
+  ctx.font = `600 ${22*FS}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lab = a => { let [x, y] = pt(a, R + 22); x = Math.max(34 * FS, Math.min(W - 34 * FS, x)); ctx.fillStyle = a === 90 ? '#F5A54A' : '#A9B3CC'; ctx.fillText(a + '°', x, Math.min(y, CY + 26)); };
+  (bare ? [0, 180] : [0, 90, 180]).forEach(lab);
+  if (!bare && (L.labels || full)) [30, 60, 120, 150].forEach(lab);
+  ctx.font = `700 ${16*FS}px "Noto Sans TC", sans-serif`; ctx.fillStyle = '#F5A54A';
+  if (!bare) { const [qx, qy] = pt(90, R - 40); ctx.fillText('直角', qx + 30, qy); }
+  // baseline
+  ctx.strokeStyle = '#A9B3CC'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(CX - R, CY); ctx.lineTo(CX + R, CY); ctx.stroke();
+}
+function drawTrails() {
+  trails.forEach((a, i) => {
+    const [x, y] = pt(a, R);
+    ctx.strokeStyle = 'rgba(240,138,126,.45)'; ctx.lineWidth = 2; ctx.setLineDash([3, 7]);
+    ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(240,138,126,.9)'; ctx.font = `600 ${16*FS}px Fredoka, sans-serif`;
+    const [lx, ly] = pt(a, R - 46); ctx.fillText(a + '°', lx, ly);
+  });
+}
+function drawReveal() {
+  if (reveal === null || !mon) return;
+  const a = mon.a, r = 90;
+  ctx.fillStyle = 'rgba(245,165,74,.22)';
+  ctx.beginPath(); ctx.moveTo(CX, CY); ctx.arc(CX, CY, r, 0, -a * Math.PI / 180, true); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#F5A54A'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(CX, CY, r, 0, -a * Math.PI / 180, true); ctx.stroke();
+  const [x, y] = pt(a, R); ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(x, y); ctx.stroke();
+  ctx.fillStyle = '#F5A54A'; ctx.font = `700 ${30*FS}px Fredoka, sans-serif`;
+  const [tx, ty] = pt(a / 2, r + 34); ctx.fillText(a + '°', tx, ty);
+}
+function drawMonster(time) {
+  if (!mon) return;
+  if (!mon.alive && !boom) return;
+  if (!mon.alive || !mon.shown) return;
+  const [x, y0] = pt(mon.a, mon.d * R), y = y0 + Math.sin(time / 300) * 4, s = 30;
+  const sc = Math.min(1.8, FS);
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+  // horns
+  ctx.fillStyle = '#FBF7EE';
+  [-1, 1].forEach(k => { ctx.beginPath(); ctx.moveTo(k * 12, -s + 6); ctx.lineTo(k * 22, -s - 14); ctx.lineTo(k * 24, -s + 8); ctx.fill(); });
+  // body
+  ctx.fillStyle = mon.c; ctx.beginPath(); ctx.ellipse(0, 0, s, s * .9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#141C30'; ctx.lineWidth = 3; ctx.stroke();
+  // feet
+  [-14, 14].forEach(k => { ctx.beginPath(); ctx.ellipse(k, s * .85, 9, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+  // eye(s)
+  const blink = (Math.floor(time / 2400) % 3 === 0 && time % 2400 < 140);
+  ctx.fillStyle = '#FBF7EE';
+  if (mon.eye > .5) { ctx.beginPath(); ctx.arc(0, -6, 12, 0, 7); ctx.fill(); ctx.stroke(); if (!blink) { ctx.fillStyle = '#141C30'; ctx.beginPath(); ctx.arc(2, -5, 5, 0, 7); ctx.fill(); } }
+  else { [-10, 10].forEach(k => { ctx.fillStyle = '#FBF7EE'; ctx.beginPath(); ctx.arc(k, -6, 8, 0, 7); ctx.fill(); ctx.stroke(); if (!blink) { ctx.fillStyle = '#141C30'; ctx.beginPath(); ctx.arc(k + 1, -5, 3.5, 0, 7); ctx.fill(); } }); }
+  // mouth
+  ctx.strokeStyle = '#141C30'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 8, 9, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
+  ctx.fillStyle = '#FBF7EE'; ctx.beginPath(); ctx.moveTo(-4, 15); ctx.lineTo(0, 21); ctx.lineTo(4, 15); ctx.fill();
+  ctx.restore();
+}
+function drawCannon() {
+  const hide = (mode === 2 || mode === 0 && $('hide').checked) && !busy && reveal === null;
+  // base
+  ctx.fillStyle = '#C9B6E4'; ctx.strokeStyle = '#141C30'; ctx.lineWidth = 3;
+  if (!hide) {
+    ctx.save(); ctx.translate(CX, CY); ctx.rotate(-ang * Math.PI / 180);
+    ctx.fillStyle = '#FBF7EE'; ctx.beginPath(); ctx.roundRect(0, -13, 78, 26, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F08A7E'; ctx.fillRect(62, -13, 10, 26); ctx.strokeRect(62, -13, 10, 26);
+    ctx.restore();
+  }
+  ctx.fillStyle = '#C9B6E4'; ctx.beginPath(); ctx.arc(CX, CY, 34, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (hide) { ctx.fillStyle = '#141C30'; ctx.font = `700 ${16*FS}px "Noto Sans TC", sans-serif`; ctx.fillText('？', CX, CY - 14); }
+  ctx.fillStyle = '#A9B3CC'; ctx.fillRect(CX - 46, CY + 2, 92, 10);
+}
+function drawBall(dt) {
+  if (!ball) return;
+  ball.r += dt * .9;
+  const [x, y] = pt(ball.a, ball.r);
+  ctx.fillStyle = '#141C30'; ctx.strokeStyle = '#F5A54A'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); ctx.stroke();
+  // flame tail
+  const [tx, ty] = pt(ball.a, ball.r - 26);
+  ctx.strokeStyle = 'rgba(245,165,74,.6)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
+  const stop = ball.hit ? mon.d * R : R + 40;
+  if (ball.r >= stop) land();
+}
+function drawBoom(dt) {
+  if (!boom) return;
+  boom.t += dt;
+  const k = boom.t / 900;
+  boom.parts.forEach(p => {
+    const d = p.v * boom.t / 12;
+    ctx.globalAlpha = Math.max(0, 1 - k);
+    ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(boom.x + Math.cos(p.a) * d, boom.y + Math.sin(p.a) * d, 6 * (1 - k) + 2, 0, 7); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  if (k < .8) { ctx.fillStyle = '#F5A54A'; ctx.font = `700 ${34*FS}px Fredoka, sans-serif`; ctx.fillText('砰！', boom.x, boom.y - 50 - k * 30); }
+  if (k >= 1) boom = null;
+}
+let FS = 1; const fit = () => { FS = Math.min(2.4, Math.max(1, 760 / (cv.clientWidth || 1100))); }; fit(); addEventListener('resize', fit);
+let prev = performance.now();
+function loop(t) {
+  const dt = Math.min(48, t - prev); prev = t;
+  drawField(); drawTrails(); drawReveal(); drawMonster(t); drawCannon(); drawBall(dt); drawBoom(dt);
+  requestAnimationFrame(loop);
+}
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+
+// ---------- input ----------
+document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => setAng(ang + +b.dataset.d)));
+$('slider').addEventListener('input', e => setAng(+e.target.value));
+$('fire').addEventListener('click', fire);
+$('again').addEventListener('click', startGame);
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode').forEach(x => x.setAttribute('aria-pressed', +x.dataset.mode === m));
+  $('numin').hidden = m !== 2; $('readout').hidden = m === 2; document.querySelector('.kb').hidden = m !== 0; $('dial').hidden = m === 2; $('hideWrap').hidden = m !== 0;
+  document.querySelector('.steps').hidden = m === 1;
+  cv.classList.toggle('drag', m === 1);
+  busy = false; setAng(90); startGame();
+}
+document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => setMode(+b.dataset.mode)));
+$('num').addEventListener('keydown', e => { if (e.key === 'Enter') { fire(); e.preventDefault(); } });
+let dragging = false;
+function aimAt(e) {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width - CX, y = CY - (e.clientY - r.top) * H / r.height;
+  setAng(Math.atan2(Math.max(0, y), x) * 180 / Math.PI);
+}
+cv.addEventListener('pointerdown', e => { if (mode !== 1 || busy) return; dragging = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} aimAt(e); });
+cv.addEventListener('pointermove', e => { if (dragging && !busy) aimAt(e); });
+addEventListener('pointerup', () => { dragging = false; });
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+  lv = +c.dataset.lv; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); busy = false; startGame();
+}));
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && (e.target.type === 'range' || e.target.type === 'number')) return;
+  if (mode === 2) return;
+  const m = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: 10, ArrowDown: -10 }[e.key];
+  if (m && !busy) { setAng(ang + m); e.preventDefault(); }
+  if (e.key === ' ' || e.key === 'Enter') { if (document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement !== $('fire')) return; fire(); e.preventDefault(); }
+});
+setAng(90); startGame(); requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>

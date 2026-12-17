@@ -1,0 +1,324 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>數字急轉彎</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+/* Layout: a felt table — top card in the middle, the current hand fanned below; mode tabs on top. Single navy look shared with the 易思數學 decks. */
+:root{
+  --bg:#141C30; --panel:#1F2A44; --line:#34436A; --fg:#FBF7EE; --mute:#A9B3CC;
+  --sun:#FFD23F; --orange:#F5A54A; --mint:#9FD3C7; --rose:#F08A7E; --ink:#1F2A44;
+  --g:#2E9E5B; --b:#2F6FD1; --r:#D9453B;
+  --display:'Fredoka','Noto Sans TC',system-ui,sans-serif;
+  --body:'Noto Sans TC',system-ui,-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;
+  --cw:clamp(78px,11vw,118px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px;
+  -webkit-user-select:none;user-select:none}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+h1{margin:0;font-family:var(--display);font-size:clamp(24px,3.4vw,34px);font-weight:700}
+h1 small{display:block;font-family:var(--body);font-size:13px;color:var(--orange);letter-spacing:.08em}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:2px solid var(--line);background:transparent;color:var(--fg);font:700 15px var(--body);padding:8px 14px;border-radius:999px;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.ver{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:stretch}
+.ver > span{align-self:center;font-weight:700;color:var(--mute);font-size:14px}
+.vbtn{border:2px solid var(--line);background:var(--panel);color:var(--fg);border-radius:14px;padding:8px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-family:var(--body)}
+.vbtn b{font-size:16px}
+.vbtn small{font-size:13px;color:var(--mute)}
+.vbtn[aria-pressed="true"]{border-color:var(--sun);background:#2E3A24}
+.vbtn[aria-pressed="true"] b{color:var(--sun)}
+@media (max-width:640px){.ver{grid-template-columns:1fr}}
+.msg{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 16px;font-size:clamp(15px,2vw,19px);line-height:1.55;min-height:3.3em}
+.msg b{color:var(--sun)}
+.table{background:radial-gradient(ellipse at 50% 35%,#27406A 0%,#1F2A44 70%);border:2px solid var(--line);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden}
+.players{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pl{display:flex;gap:8px;align-items:center;background:rgba(20,28,48,.6);border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700}
+.pl.on{border-color:var(--sun);box-shadow:0 0 0 3px rgba(255,210,63,.25)}
+.pl small{color:var(--mute);font-weight:400}
+.mid{display:flex;gap:clamp(16px,4vw,48px);align-items:center;justify-content:center;flex-wrap:wrap}
+.pile{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pile p{margin:0;font-size:13px;color:var(--mute);font-weight:700}
+.need{background:rgba(20,28,48,.7);border:2px dashed var(--line);border-radius:16px;padding:10px 16px;text-align:center;min-width:170px}
+.need span{display:block;font-size:13px;color:var(--mute)}
+.need b{font-family:var(--display);font-size:32px;color:var(--sun);letter-spacing:.04em}
+/* card */
+.card{width:var(--cw);aspect-ratio:5/7;border-radius:14px;position:relative;border:4px solid #FBF7EE;box-shadow:0 5px 0 rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.card.g{background:var(--g)} .card.b{background:var(--b)} .card.r{background:var(--r)}
+.card .n{font-family:var(--display);font-weight:700;font-size:calc(var(--cw)*.56);color:var(--sun);line-height:1;-webkit-text-stroke:calc(var(--cw)*.025) #1F2A44;paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.card .c{position:absolute;font:700 calc(var(--cw)*.16) var(--display);color:#FBF7EE;background:rgba(0,0,0,.22);border-radius:8px;padding:0 5px;line-height:1.3}
+.card .c.tl{left:6px;top:6px} .card .c.br{right:6px;bottom:6px;transform:rotate(180deg)}
+.card.big{--cw:clamp(110px,16vw,160px);cursor:default}
+.card.back{background:repeating-linear-gradient(45deg,#2B3A5C 0 10px,#34436A 10px 20px);cursor:pointer}
+.card.back::after{content:"抽牌";font:900 calc(var(--cw)*.2) var(--body);color:#FBF7EE;background:rgba(20,28,48,.7);padding:4px 8px;border-radius:10px}
+.card.back.off{opacity:.45;cursor:default}
+.card.ok{box-shadow:0 0 0 4px var(--sun),0 5px 0 rgba(0,0,0,.35)}
+.card:hover:not(.big):not(.off){transform:translateY(-6px)}
+.card.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.card.fly{animation:fly .32s ease-out}
+@keyframes fly{from{transform:translateY(40px) scale(.85);opacity:.4}to{transform:none;opacity:1}}
+.shout{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);font:700 clamp(40px,8vw,72px) var(--display);color:var(--sun);-webkit-text-stroke:3px #1F2A44;paint-order:stroke fill;opacity:0;pointer-events:none;white-space:nowrap}
+.shout.go{animation:shout .9s ease-out}
+@keyframes shout{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
+.handBox{display:flex;flex-direction:column;gap:8px}
+.handBox h2{margin:0;font-size:15px;color:var(--mute);font-weight:700;text-align:center}
+.hand{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-height:calc(var(--cw)*1.4 + 8px);padding-top:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.btn{border:2px solid var(--line);background:#26345A;color:var(--fg);font:700 16px var(--body);padding:10px 16px;border-radius:14px;cursor:pointer}
+.btn.main{background:var(--orange);border-color:var(--orange);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.setup{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;font-size:15px}
+.setup input{font:700 16px var(--body);width:7.5em;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:#141C30;color:var(--fg)}
+.opts{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);justify-content:center}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opts input{accent-color:var(--mint);width:18px;height:18px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-size:14px;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:18px;height:18px;border-radius:5px;display:inline-block;border:2px solid #FBF7EE}
+.cover{position:absolute;inset:0;background:rgba(20,28,48,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;z-index:5}
+.cover h3{margin:0;font:700 clamp(26px,4vw,38px) var(--display)}
+.cover p{margin:0;color:var(--mute);line-height:1.6}
+.how{font-size:14px;line-height:1.75;color:var(--mute);margin:0}
+.how b{color:var(--fg)}
+footer{font-size:12px;color:var(--mute);text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1><small>一年級・易思數學・活動 8</small>數字急轉彎</h1>
+    <div class="tabs" role="group" aria-label="玩法">
+      <button class="tab" data-m="solo" aria-pressed="true">出牌練習（1 人）</button>
+      <button class="tab" data-m="multi" aria-pressed="false">輪流玩（2–3 人）</button>
+    </div>
+  </header>
+
+  <div class="ver" role="group" aria-label="版本">
+    <span>版本</span>
+    <button class="vbtn" data-v="ten" aria-pressed="true"><b>版本 A　最多到 10</b><small>只用 1 到 10，超過 10 或比 1 小就不能出</small></button>
+    <button class="vbtn" data-v="wrap" aria-pressed="false"><b>版本 B　繞一圈（和簡報一樣）</b><small>超過 10 轉回 1：9+3→2、2−3→9</small></button>
+  </div>
+  <input type="checkbox" id="wrapNum" hidden>
+  <div class="msg" id="msg" aria-live="polite"></div>
+
+  <div class="setup" id="setup" hidden>
+    <span>幾個人玩？</span>
+    <button class="btn" data-n="2">2 人</button>
+    <button class="btn" data-n="3">3 人</button>
+    <input id="n1" value="玩家 1" maxlength="6" aria-label="玩家 1 名字">
+    <input id="n2" value="玩家 2" maxlength="6" aria-label="玩家 2 名字">
+    <input id="n3" value="玩家 3" maxlength="6" aria-label="玩家 3 名字">
+    <button class="btn main" id="startMulti">開始</button>
+  </div>
+
+  <div class="table" id="table">
+    <div class="players" id="players"></div>
+    <div class="mid">
+      <div class="pile"><div class="card back" id="deck" role="button" aria-label="抽一張牌"></div><p id="deckN">牌堆</p></div>
+      <div class="pile"><div id="top"></div><p>桌上的牌</p></div>
+      <div class="need" id="need"><span>下一張要出</span><b id="needTxt">–</b></div>
+    </div>
+    <div class="shout" id="shout"></div>
+    <div class="handBox"><h2 id="handTitle">我的手牌（點一張出牌）</h2><div class="hand" id="hand"></div></div>
+    <div class="btns">
+      <button class="btn" id="hintBtn">提示</button>
+      <button class="btn" id="passBtn" hidden>不出，換下一位</button>
+      <button class="btn" id="restart">重新開始</button>
+    </div>
+    <div class="cover" id="cover" hidden></div>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:var(--g)"></i>綠色牌：下一張 ±1</span>
+    <span><i style="background:var(--b)"></i>藍色牌：下一張 ±2</span>
+    <span><i style="background:var(--r)"></i>紅色牌：下一張 ±3</span>
+  </div>
+  <div class="opts">
+    <label><input type="checkbox" id="showNeed" checked> 顯示「下一張要出」</label>
+    <label><input type="checkbox" id="speak"> 出牌時唸出數字</label>
+  </div>
+  <p class="how"><b>規則</b>：看桌上那張牌的<b>中間數字</b>和<b>顏色</b>。綠色牌要加或減 1、藍色牌加或減 2、紅色牌加或減 3，算出來的數就是下一張牌中間要出的數字（<b>版本 A</b> 只用 1 到 10；<b>版本 B</b> 繞一圈，超過 10 就從 1 接著數，例如 9+3 轉到 2，2−3 轉到 9）。出牌時要大聲喊出這張牌中間的數字！沒有牌可以出就抽一張。<b>輪流玩</b>：每人 6 張牌，輪到的人出一張或抽一張；抽到能出的牌可以馬上出。最先把手牌出完的人獲勝。</p>
+  <footer>Design by Ray Chen／陳耿睿</footer>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const COL = { g: { s: 1, name: '綠色' }, b: { s: 2, name: '藍色' }, r: { s: 3, name: '紅色' } };
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function newDeck() { const d = []; let id = 0; for (let k = 0; k < 2; k++) for (const c of 'gbr') for (let n = 1; n <= 10; n++) d.push({ id: id++, n, c }); return shuffle(d); }
+const targets = t => { const s = COL[t.c].s, w = document.getElementById('wrapNum').checked; return [...new Set([t.n - s, t.n + s].map(x => w ? (x > 10 ? x - 10 : x < 1 ? x + 10 : x) : x).filter(x => x >= 1 && x <= 10))].sort((a, b) => a - b); };
+const canPlay = (card, top) => targets(top).includes(card.n);
+
+let mode = 'solo', deck = [], discard = [], top = null, players = [], cur = 0, drewThisTurn = false, over = false, lock = false, stats = { ok: 0, miss: 0 };
+
+function cardEl(c, big) {
+  const d = document.createElement('div');
+  d.className = 'card ' + c.c + (big ? ' big' : '');
+  const s = '±' + COL[c.c].s;
+  d.innerHTML = `<span class="c tl">${s}</span><span class="n">${c.n}</span><span class="c br">${s}</span>`;
+  d.setAttribute('aria-label', `${COL[c.c].name}牌 ${c.n}，下一張 ${s}`);
+  return d;
+}
+function say(h) { $('msg').innerHTML = h; }
+function draw() {
+  if (!deck.length) { deck = shuffle(discard); discard = []; }
+  return deck.pop();
+}
+function speak(t) {
+  if (!$('speak').checked) return;
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW'; u.rate = .95; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+function shout(n) { const s = $('shout'); s.textContent = n + '！'; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); speak(String(n)); }
+function needText() { const t = targets(top); return t.join(' 或 '); }
+function explain() { const s = COL[top.c].s, t = targets(top); return `${top.n} 是${COL[top.c].name}牌（±${s}）：${t.map(x => { const up = top.n + s, dn = top.n - s; if (x === up) return `${top.n}+${s}=${x}`; if (x === dn) return `${top.n}−${s}=${x}`; return up > 10 ? `${top.n}+${s} 超過 10，轉回 ${x}` : `${top.n}−${s} 比 1 小，轉到 ${x}`; }).join('，')}`; }
+
+// ---------- rendering ----------
+function render() {
+  const tp = $('top'); tp.innerHTML = ''; const te = cardEl(top, true); te.classList.add('fly'); tp.appendChild(te);
+  $('needTxt').textContent = needText(); $('need').hidden = !$('showNeed').checked;
+  $('deckN').textContent = `牌堆 ${deck.length + discard.length} 張`;
+  const P = players[cur];
+  const hand = $('hand'); hand.innerHTML = '';
+  P.hand.slice().sort((a, b) => a.n - b.n || a.c.localeCompare(b.c)).forEach(c => {
+    const e = cardEl(c); e.tabIndex = 0; e.setAttribute('role', 'button');
+    e.onclick = () => play(c, e); e.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); play(c, e); } };
+    hand.appendChild(e);
+  });
+  $('handTitle').textContent = mode === 'solo' ? '我的手牌（點一張出牌）' : `${P.name} 的手牌（點一張出牌）`;
+  const pl = $('players'); pl.innerHTML = '';
+  if (mode === 'multi') players.forEach((p, i) => { const d = document.createElement('div'); d.className = 'pl' + (i === cur ? ' on' : ''); d.innerHTML = `${p.name} <small>${p.hand.length} 張</small>`; pl.appendChild(d); });
+  else { const d = document.createElement('div'); d.className = 'pl on'; d.innerHTML = `答對 <b>${stats.ok}</b> <small>｜出錯 ${stats.miss}｜已出 ${stats.ok} / 20 張</small>`; pl.appendChild(d); }
+  $('deck').classList.toggle('off', mode === 'multi' && drewThisTurn);
+  $('passBtn').hidden = !(mode === 'multi' && drewThisTurn);
+}
+function hint() {
+  const ok = [...$('hand').children].filter((e, i) => true);
+  const P = players[cur], sorted = P.hand.slice().sort((a, b) => a.n - b.n || a.c.localeCompare(b.c));
+  let any = false;
+  sorted.forEach((c, i) => { const e = $('hand').children[i]; if (canPlay(c, top)) { e.classList.add('ok'); any = true; } });
+  say(`${explain()}。${any ? '黃框的牌可以出！' : '手上沒有可以出的牌，抽一張吧。'}`);
+}
+
+// ---------- actions ----------
+function play(c, el) {
+  if (over || lock) return;
+  const P = players[cur];
+  if (!canPlay(c, top)) {
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    if (mode === 'solo') stats.miss++;
+    say(`${c.n} 不行喔。${explain()}，要出 <b>${needText()}</b>。`);
+    if (mode === 'solo') render();
+    return;
+  }
+  P.hand = P.hand.filter(x => x !== c);
+  discard.push(top); top = c; shout(c.n);
+  if (mode === 'solo') {
+    stats.ok++;
+    if (stats.ok >= 20) { over = true; render(); endSolo(); return; }
+    while (P.hand.length < 5) P.hand.push(draw());
+    say(`出 <b>${c.n}</b>，答對了！接下來：${explain()}。`);
+    render(); return;
+  }
+  if (!P.hand.length) { over = true; render(); win(P); return; }
+  say(`${P.name} 出 <b>${c.n}</b>！`);
+  render(); lock = true;
+  setTimeout(() => { lock = false; nextTurn(); }, 900);
+}
+function drawCard() {
+  if (over || lock) return;
+  const P = players[cur];
+  if (mode === 'multi' && drewThisTurn) return;
+  const c = draw(); P.hand.push(c);
+  if (mode === 'solo') {
+    if (P.hand.length > 8) P.hand.shift();
+    say(canPlay(c, top) ? `抽到 ${c.n}，這張可以出喔！` : `抽到 ${c.n}。還是找不到的話再抽一張。（${explain()}）`);
+    render(); return;
+  }
+  drewThisTurn = true;
+  say(canPlay(c, top) ? `${P.name} 抽到 <b>${c.n}</b>，可以馬上出！` : `${P.name} 抽到 ${c.n}，還是不能出，按「不出，換下一位」。`);
+  render();
+}
+function nextTurn() {
+  if (over) return;
+  cur = (cur + 1) % players.length; drewThisTurn = false;
+  const P = players[cur];
+  render();
+  cover(`輪到 ${P.name}`, '其他人先不要偷看喔！', `我是 ${P.name}，開始`, () => {
+    say(`輪到 <b>${P.name}</b>。${$('showNeed').checked ? '' : '桌上是 ' + top.n + '（' + COL[top.c].name + '牌），'}找一張能接的牌出，沒有就抽一張。`);
+  });
+}
+function cover(title, text, btn, fn) {
+  const c = $('cover'); c.hidden = false;
+  c.innerHTML = `<h3>${title}</h3><p>${text}</p><button class="btn main">${btn}</button>`;
+  c.querySelector('button').onclick = () => { c.hidden = true; fn && fn(); };
+  setTimeout(() => { try { c.querySelector('button').focus(); } catch (e) {} }, 30);
+}
+function win(P) {
+  speak(P.name + '贏了');
+  cover(`${P.name} 獲勝！`, `手牌全部出完了。其他人剩下：${players.filter(p => p !== P).map(p => p.name + ' ' + p.hand.length + ' 張').join('、')}`, '再玩一局', () => startMulti());
+}
+function endSolo() {
+  const s = stats.miss === 0 ? '全部一次就對，太厲害了！' : stats.miss <= 3 ? '很棒，越來越熟了！' : '多練幾次會更快喔！';
+  cover('20 張出完了！', `答對 20 張，出錯 ${stats.miss} 次。${s}`, '再練一次', () => startSolo());
+}
+
+// ---------- start ----------
+function firstTop() { let c; do { c = draw(); } while (!c); return c; }
+function startSolo() {
+  mode = 'solo'; over = false; stats = { ok: 0, miss: 0 }; deck = newDeck(); discard = []; top = firstTop();
+  players = [{ name: '我', hand: [] }]; cur = 0;
+  // make sure the first hand has a playable card
+  for (let i = 0; i < 5; i++) players[0].hand.push(draw());
+  if (!players[0].hand.some(c => canPlay(c, top))) { const t = targets(top)[0]; const i = deck.findIndex(c => c.n === t); if (i >= 0) { players[0].hand[0] = deck.splice(i, 1)[0]; } }
+  $('cover').hidden = true; $('setup').hidden = true;
+  say(`桌上是 <b>${top.n}</b>（${COL[top.c].name}牌，±${COL[top.c].s}）。從手牌中找一張能接的牌，點它出牌，並大聲喊出數字！出完 20 張就完成。`);
+  render();
+}
+let nPlayers = 2;
+function startMulti() {
+  mode = 'multi'; over = false; lock = false; deck = newDeck(); discard = []; top = firstTop(); cur = 0; drewThisTurn = false;
+  players = [];
+  for (let i = 0; i < nPlayers; i++) { const nm = ($('n' + (i + 1)).value || '').trim() || '玩家 ' + (i + 1); players.push({ name: nm, hand: Array.from({ length: 6 }, draw) }); }
+  render();
+  cover(`輪到 ${players[0].name}`, `每人 6 張牌，最先出完的人獲勝。桌上第一張是 ${top.n}（${COL[top.c].name}牌）。`, `我是 ${players[0].name}，開始`, () => say(`輪到 <b>${players[0].name}</b>，找一張能接的牌出，沒有就抽一張。`));
+}
+function setMode(m) {
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.m === m));
+  if (m === 'solo') startSolo();
+  else { mode = 'multi'; $('setup').hidden = false; pickN(nPlayers); startMulti(); }
+}
+function pickN(n) {
+  nPlayers = n; $('n3').hidden = n < 3;
+  document.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('main', +b.dataset.n === n));
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => setMode(t.dataset.m));
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { pickN(+b.dataset.n); startMulti(); });
+$('startMulti').onclick = startMulti;
+$('deck').onclick = drawCard;
+$('deck').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drawCard(); } };
+$('deck').tabIndex = 0;
+$('hintBtn').onclick = hint;
+$('passBtn').onclick = () => { say(`${players[cur].name} 這輪不出。`); nextTurn(); };
+$('restart').onclick = () => mode === 'solo' ? startSolo() : startMulti();
+function setVer(v, restart) {
+  $('wrapNum').checked = v === 'wrap';
+  document.querySelectorAll('.vbtn').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  try { if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); } catch (e) {}
+  if (restart) mode === 'solo' ? startSolo() : startMulti();
+}
+document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => setVer(b.dataset.v, true));
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v === 'ten' || v === 'wrap') setVer(v, true); });
+$('showNeed').onchange = () => { $('need').hidden = !$('showNeed').checked; };
+setVer(location.hash === '#wrap' ? 'wrap' : 'ten', false);
+startSolo();
+})();
+</script>
+
+</body></html>

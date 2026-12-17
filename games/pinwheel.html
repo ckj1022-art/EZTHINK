@@ -1,0 +1,331 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>旋風魔方陣</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+/* Layout: board (3×3 pinwheel frame) on the left, tile tray + controls on the right; stacks on phones. Single navy look shared with the 易思數學 decks. */
+:root{
+  --bg:#141C30; --panel:#1F2A44; --line:#34436A; --fg:#FBF7EE; --mute:#A9B3CC;
+  --sun:#F5A54A; --mint:#9FD3C7; --rose:#F08A7E; --tile:#F5D9A8; --ink:#1F2A44;
+  --display:'Fredoka','Noto Sans TC',system-ui,sans-serif;
+  --body:'Noto Sans TC',system-ui,-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;
+  --cell:clamp(54px,9vw,92px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px;
+  -webkit-user-select:none;user-select:none}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+h1{margin:0;font-family:var(--display);font-size:clamp(24px,3.4vw,34px);font-weight:700}
+h1 small{display:block;font-family:var(--body);font-size:13px;color:var(--sun);letter-spacing:.08em}
+.levels{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:2px solid var(--line);background:transparent;color:var(--fg);font:700 14px var(--body);padding:7px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.msg{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 16px;font-size:clamp(15px,2vw,18px);line-height:1.55;min-height:3.3em}
+.msg b{color:var(--sun)}
+.game{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start}
+.boardWrap{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:calc(var(--cell)*.55);position:relative}
+.board{position:relative;width:calc(var(--cell)*3);height:calc(var(--cell)*3)}
+.cell{position:absolute;width:var(--cell);height:var(--cell)}
+.slot{position:absolute;border:3px dashed #5C6E9A;border-radius:16px;transition:background .15s,border-color .15s}
+.slot.hot{background:rgba(159,211,199,.18);border-color:var(--mint)}
+.center{position:absolute;left:var(--cell);top:var(--cell);width:var(--cell);height:var(--cell);background:var(--sun);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink)}
+.center span{font-size:calc(var(--cell)*.17);font-weight:900}
+.center b{font-family:var(--display);font-size:calc(var(--cell)*.5);line-height:1}
+.sum{position:absolute;font-family:var(--display);font-weight:700;font-size:calc(var(--cell)*.26);color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sum.ok{color:var(--mint)}
+.sum.bad{color:var(--rose)}
+.tile{position:absolute;display:flex;background:var(--tile);border:3px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 rgba(0,0,0,.35);cursor:grab;touch-action:none;z-index:2;transition:left .18s,top .18s}
+.tile.v{flex-direction:column}
+.tile.drag{cursor:grabbing;z-index:20;transition:none;box-shadow:0 10px 18px rgba(0,0,0,.45);transform:scale(1.05)}
+.tile i{display:flex;align-items:center;justify-content:center;width:calc(var(--cell) - 3px);height:calc(var(--cell) - 3px);font:600 calc(var(--cell)*.5) var(--display);color:var(--ink);font-style:normal}
+.tile i + i{border-left:3px solid var(--ink)}
+.tile.v i + i{border-left:0;border-top:3px solid var(--ink)}
+.tile.win{background:#BFE6DA}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.trayBox{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:14px}
+.trayBox h2{margin:0 0 8px;font-size:15px;color:var(--mute);font-weight:700}
+.tray{position:relative;min-height:calc(var(--cell)*2.6)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:2px solid var(--line);background:#26345A;color:var(--fg);font:700 16px var(--body);padding:10px 16px;border-radius:14px;cursor:pointer}
+.btn.main{background:var(--rose);border-color:var(--rose);color:var(--ink)}
+.btn.next{background:var(--mint);border-color:var(--mint);color:var(--ink)}
+.opts{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opts input{accent-color:var(--mint);width:18px;height:18px}
+.how{font-size:14px;line-height:1.75;color:var(--mute);margin:0}
+.how b{color:var(--fg)}
+.score{font-family:var(--display);color:var(--mute);font-size:18px}
+.score b{color:var(--fg);font-size:22px}
+footer{font-size:12px;color:var(--mute);text-align:center}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+.boardWrap.won{border-color:var(--mint);animation:pop .5s}
+@media (max-width:760px){.game{grid-template-columns:1fr}.boardWrap{justify-self:center}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1><small>一年級・易思數學・活動 6</small>旋風魔方陣</h1>
+    <div class="levels" role="group" aria-label="關卡">
+      <button class="chip" data-lv="0" aria-pressed="true">第 1 關 目標 5</button>
+      <button class="chip" data-lv="1" aria-pressed="false">第 2 關 目標 7</button>
+      <button class="chip" data-lv="2" aria-pressed="false">自由練習 6–10</button>
+      <button class="chip" data-lv="3" aria-pressed="false">挑戰 9–12</button>
+    </div>
+    <div class="score">完成 <b id="done">0</b> 題</div>
+  </header>
+
+  <div class="msg" id="msg" aria-live="polite">把右邊的數字片拉進虛線框，讓每一邊 3 個數加起來都等於中間的目標數。</div>
+
+  <div class="game">
+    <div class="boardWrap" id="boardWrap"><div class="board" id="board"></div></div>
+    <div class="side">
+      <div class="trayBox"><h2>數字片（拉到框框裡；點一下可以調頭）</h2><div class="tray" id="tray"></div></div>
+      <div class="btns">
+        <button class="btn main" id="check">檢查答案</button>
+        <button class="btn" id="hint">提示一塊</button>
+        <button class="btn" id="reset">全部拿回來</button>
+        <button class="btn next" id="next">下一題</button>
+      </div>
+      <div class="opts">
+        <label><input type="checkbox" id="showSum" checked> 顯示每一邊的和</label>
+        <label id="extraWrap"><input type="checkbox" id="extra"> 多 2 塊干擾片</label>
+      </div>
+      <p class="how"><b>規則</b>：4 塊數字片繞著中間轉一圈，每塊佔 2 格。上、右、下、左四個邊，每邊 3 個數加起來都要等於目標數。角落的數會同時算到兩個邊。<b>點一下</b>數字片可以調頭（兩個數交換位置）。</p>
+    </div>
+  </div>
+  <footer>Design by Ray Chen／陳耿睿</footer>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const board = $('board'), tray = $('tray');
+// cell positions [col,row]
+const POS = { TL:[0,0], TM:[1,0], TR:[2,0], MR:[2,1], BR:[2,2], BM:[1,2], BL:[0,2], ML:[0,1] };
+// slots: two cells in reading order (left→right or top→bottom)
+const SLOTS = [
+  { id:'top', cells:['TL','TM'], v:false },
+  { id:'right', cells:['TR','MR'], v:true },
+  { id:'bottom', cells:['BM','BR'], v:false },
+  { id:'left', cells:['ML','BL'], v:true },
+];
+const SIDES = [
+  { name:'上', cells:['TL','TM','TR'] },
+  { name:'右', cells:['TR','MR','BR'] },
+  { name:'下', cells:['BL','BM','BR'] },
+  { name:'左', cells:['TL','ML','BL'] },
+];
+const FIXED = [
+  { t:5, tiles:[[0,4],[1,3],[1,1],[2,3]] },
+  { t:7, tiles:[[1,4],[5,0],[2,5],[1,2]] },
+];
+let lv = 0, T = 5, tiles = [], solution = null, done = 0, won = false;
+try { done = +localStorage.getItem('pinwheel-done') || 0; } catch (e) {}
+$('done').textContent = done;
+const rnd = n => Math.floor(Math.random() * n);
+const cellPx = () => parseFloat(getComputedStyle(board).width) / 3;
+
+function genPuzzle(lo, hi) {
+  for (let k = 0; k < 500; k++) {
+    const t = lo + rnd(hi - lo + 1), M = 6;
+    const TL = rnd(M + 1), TR = rnd(M + 1), BR = rnd(M + 1), BL = rnd(M + 1);
+    const TM = t - TL - TR, MR = t - TR - BR, BM = t - BR - BL, ML = t - BL - TL;
+    if ([TM, MR, BM, ML].every(x => x >= 0 && x <= M)) {
+      return { t, tiles: [[TL, TM], [TR, MR], [BM, BR], [ML, BL]], sol: { TL, TM, TR, MR, BR, BM, BL, ML } };
+    }
+  }
+}
+function newPuzzle() {
+  won = false; $('boardWrap').classList.remove('won');
+  let P;
+  if (lv < 2) { P = FIXED[lv]; solution = null; }
+  else { P = genPuzzle(lv === 2 ? 6 : 9, lv === 2 ? 10 : 12); solution = P.sol; }
+  T = P.t;
+  let list = P.tiles.map(x => x.slice());
+  if (lv >= 2 && $('extra').checked) for (let i = 0; i < 2; i++) list.push([rnd(7), rnd(7)]);
+  list = list.map(v => Math.random() < .5 ? [v[1], v[0]] : v);
+  for (let i = list.length - 1; i > 0; i--) { const j = rnd(i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+  tiles = list.map((v, i) => ({ id: i, v, slot: null }));
+  $('extraWrap').hidden = lv < 2;
+  $('next').hidden = lv < 2;
+  build();
+  say(`目標數是 <b>${T}</b>。把數字片拉進虛線框，讓每一邊 3 個數加起來都是 ${T}。`);
+}
+function say(h) { $('msg').innerHTML = h; }
+
+function build() {
+  board.innerHTML = '';
+  const c = cellPx();
+  SLOTS.forEach(s => {
+    const d = document.createElement('div'); d.className = 'slot'; d.dataset.slot = s.id;
+    const [x, y] = POS[s.cells[0]];
+    d.style.left = x * c + 'px'; d.style.top = y * c + 'px';
+    d.style.width = (s.v ? 1 : 2) * c + 'px'; d.style.height = (s.v ? 2 : 1) * c + 'px';
+    board.appendChild(d);
+  });
+  const ce = document.createElement('div'); ce.className = 'center'; ce.innerHTML = `<span>目標數</span><b>${T}</b>`; board.appendChild(ce);
+  SIDES.forEach((s, i) => { const d = document.createElement('div'); d.className = 'sum'; d.id = 'sum' + i; board.appendChild(d); });
+  tiles.forEach(t => { t.el = document.createElement('div'); t.el.className = 'tile'; t.el.setAttribute('role', 'button'); t.el.tabIndex = 0; board.appendChild(t.el); bindTile(t); });
+  layout();
+}
+function trayRect() { const b = board.getBoundingClientRect(), r = tray.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width }; }
+function layout() {
+  const c = cellPx(), tr = trayRect(), gap = 14;
+  let col = 0, row = 0;
+  const perRow = Math.max(1, Math.floor((tr.w + gap) / (2 * c + gap)));
+  tiles.forEach(t => {
+    const el = t.el;
+    el.innerHTML = `<i>${t.v[0]}</i><i>${t.v[1]}</i>`;
+    el.setAttribute('aria-label', `數字片 ${t.v[0]} ${t.v[1]}`);
+    if (t.slot) {
+      const s = SLOTS.find(x => x.id === t.slot), [x, y] = POS[s.cells[0]];
+      el.classList.toggle('v', s.v);
+      el.style.left = x * c + 'px'; el.style.top = y * c + 'px';
+    } else {
+      el.classList.remove('v');
+      el.style.left = tr.x + col * (2 * c + gap) + 'px'; el.style.top = tr.y + row * (c + gap) + 'px';
+      if (++col >= perRow) { col = 0; row++; }
+    }
+  });
+  const rows = Math.ceil(tiles.filter(t => !t.slot).length / perRow) || 1;
+  tray.style.minHeight = Math.max(rows, 2) * (c + gap) + 'px';
+  sums();
+}
+function values() {
+  const v = {};
+  tiles.forEach(t => { if (!t.slot) return; const s = SLOTS.find(x => x.id === t.slot); v[s.cells[0]] = t.v[0]; v[s.cells[1]] = t.v[1]; });
+  return v;
+}
+function sums() {
+  const v = values(), c = cellPx(), show = $('showSum').checked;
+  const at = [[1.5, -.42], [3.18, 1.5], [1.5, 3.42], [-.18, 1.5]];
+  SIDES.forEach((s, i) => {
+    const el = $('sum' + i); if (!el) return;
+    const full = s.cells.every(k => k in v), tot = s.cells.reduce((a, k) => a + (v[k] ?? 0), 0);
+    el.textContent = full ? `${s.cells.map(k => v[k]).join('+')}=${tot}` : '';
+    el.className = 'sum' + (full ? (tot === T ? ' ok' : ' bad') : '');
+    el.hidden = !show && !won;
+    el.style.left = at[i][0] * c + 'px'; el.style.top = at[i][1] * c + 'px';
+    el.style.transform = i === 1 ? 'translate(0,-50%) rotate(90deg)' : i === 3 ? 'translate(-100%,-50%) rotate(-90deg)' : 'translate(-50%,-50%)';
+    el.style.transformOrigin = i === 1 ? 'left center' : i === 3 ? 'right center' : 'center';
+  });
+}
+function check(auto) {
+  const v = values();
+  const placed = tiles.filter(t => t.slot).length;
+  if (placed < 4) { if (!auto) say(`還有 ${4 - placed} 個框框是空的，先把數字片放滿。`); return; }
+  const bad = SIDES.filter(s => s.cells.reduce((a, k) => a + v[k], 0) !== T);
+  if (!bad.length) {
+    won = true; done++; try { localStorage.setItem('pinwheel-done', done); } catch (e) {}
+    $('done').textContent = done; $('boardWrap').classList.add('won');
+    tiles.forEach(t => t.slot && t.el.classList.add('win')); sums();
+    say(`全部都對了！四個邊都是 <b>${T}</b>。${lv < 2 ? '試試下一關，或換一種排法再排一次。' : '按「下一題」繼續。'}`);
+  } else if (!auto) {
+    const s = bad.map(x => x.name + '邊（' + x.cells.map(k => v[k]).join('+') + '=' + x.cells.reduce((a, k) => a + v[k], 0) + '）').join('、');
+    say(`還差一點：${s}不是 ${T}。想一想角落的數要換成多少，也可以點數字片調頭試試。`);
+  }
+}
+
+// ---------- drag ----------
+function bindTile(t) {
+  let sx, sy, ox, oy, moved = false, pid = null;
+  t.el.addEventListener('pointerdown', e => {
+    if (won) return;
+    pid = e.pointerId; t.el.setPointerCapture(pid); moved = false;
+    sx = e.clientX; sy = e.clientY; ox = parseFloat(t.el.style.left); oy = parseFloat(t.el.style.top);
+  });
+  t.el.addEventListener('pointermove', e => {
+    if (pid !== e.pointerId) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    if (!moved) { moved = true; t.el.classList.add('drag'); t.el.classList.remove('v'); }
+    t.el.style.left = ox + dx + 'px'; t.el.style.top = oy + dy + 'px';
+    const s = slotAt(e); board.querySelectorAll('.slot').forEach(x => x.classList.toggle('hot', !!s && x.dataset.slot === s.id));
+  });
+  const end = e => {
+    if (pid !== e.pointerId) return; pid = null;
+    t.el.classList.remove('drag'); board.querySelectorAll('.slot').forEach(x => x.classList.remove('hot'));
+    if (!moved) { flip(t); return; }
+    const s = slotAt(e);
+    if (s) { const other = tiles.find(x => x.slot === s.id && x !== t); if (other) other.slot = t.slot; t.slot = s.id; }
+    else if (overTray(e)) t.slot = null;
+    layout(); after();
+  };
+  t.el.addEventListener('pointerup', end); t.el.addEventListener('pointercancel', end);
+  t.el.addEventListener('keydown', e => {
+    if (won) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(t); }
+    const k = { ArrowUp: 'top', ArrowRight: 'right', ArrowDown: 'bottom', ArrowLeft: 'left' }[e.key];
+    if (k) { e.preventDefault(); const other = tiles.find(x => x.slot === k && x !== t); if (other) other.slot = t.slot; t.slot = k; layout(); after(); }
+    if (e.key === 'Backspace' || e.key === 'Delete') { t.slot = null; layout(); after(); }
+  });
+}
+function flip(t) { if (won) return; t.v = [t.v[1], t.v[0]]; layout(); after(); }
+function after() {
+  const placed = tiles.filter(t => t.slot).length;
+  if (placed === 4) check(true);
+  if (!won && placed === 4 && $('showSum').checked) {
+    const v = values(), bad = SIDES.filter(s => s.cells.reduce((a, k) => a + v[k], 0) !== T).length;
+    if (bad) say(`框框都放滿了，有 ${bad} 個邊還不是 ${T}（紅色的邊）。換位置或點一下調頭再試試。`);
+  }
+}
+function slotAt(e) {
+  const b = board.getBoundingClientRect(), c = cellPx(), x = (e.clientX - b.left) / c, y = (e.clientY - b.top) / c;
+  if (x < -.3 || y < -.3 || x > 3.3 || y > 3.3) return null;
+  const cx = Math.floor(Math.max(0, Math.min(2.99, x))), cy = Math.floor(Math.max(0, Math.min(2.99, y)));
+  const key = Object.keys(POS).find(k => POS[k][0] === cx && POS[k][1] === cy);
+  return key ? SLOTS.find(s => s.cells.includes(key)) : null;
+}
+function overTray(e) { const r = tray.getBoundingClientRect(); return e.clientY > r.top - 20; }
+
+// ---------- buttons ----------
+$('check').onclick = () => check(false);
+$('reset').onclick = () => { if (won) return; tiles.forEach(t => t.slot = null); layout(); say(`數字片都拿回來了，重新排排看。目標數是 <b>${T}</b>。`); };
+$('next').onclick = newPuzzle;
+$('showSum').onchange = sums;
+$('extra').onchange = () => { if (lv >= 2) newPuzzle(); };
+$('hint').onclick = () => {
+  if (won) return;
+  const sol = solution || solveCells();
+  if (!sol) { say('這一題我也找不到排法，換下一題吧！'); return; }
+  // find a slot not yet correct
+  for (const s of SLOTS) {
+    const want = [sol[s.cells[0]], sol[s.cells[1]]];
+    const cur = tiles.find(t => t.slot === s.id);
+    if (cur && cur.v[0] === want[0] && cur.v[1] === want[1]) continue;
+    let t = tiles.find(x => x.v[0] === want[0] && x.v[1] === want[1] && !(x.slot && isRight(x, sol)))
+         || tiles.find(x => x.v[0] === want[1] && x.v[1] === want[0] && !(x.slot && isRight(x, sol)));
+    if (!t) continue;
+    if (t.v[0] !== want[0] || t.v[1] !== want[1]) t.v = [t.v[1], t.v[0]];
+    if (cur) cur.slot = t.slot;
+    t.slot = s.id; layout();
+    say(`提示：${({ top: '上面', right: '右邊', bottom: '下面', left: '左邊' })[s.id]}的框放 ${want[0]}、${want[1]}。其他的自己想想看！`);
+    after(); return;
+  }
+};
+function isRight(t, sol) { const s = SLOTS.find(x => x.id === t.slot); return sol[s.cells[0]] === t.v[0] && sol[s.cells[1]] === t.v[1]; }
+function solveCells() {
+  // brute force over tile choice/order/flip
+  const n = tiles.length, idx = [...Array(n).keys()];
+  const perm = (arr, k) => k === 0 ? [[]] : arr.flatMap((x, i) => perm(arr.filter((_, j) => j !== i), k - 1).map(p => [x, ...p]));
+  for (const p of perm(idx, 4)) for (let m = 0; m < 16; m++) {
+    const v = {};
+    p.forEach((ti, si) => { const tv = (m >> si) & 1 ? [tiles[ti].v[1], tiles[ti].v[0]] : tiles[ti].v; v[SLOTS[si].cells[0]] = tv[0]; v[SLOTS[si].cells[1]] = tv[1]; });
+    if (SIDES.every(s => s.cells.reduce((a, k) => a + v[k], 0) === T)) return v;
+  }
+  return null;
+}
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+  lv = +c.dataset.lv; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); newPuzzle();
+}));
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const keep = tiles.map(t => ({ v: t.v, slot: t.slot })); build(); tiles.forEach((t, i) => { t.v = keep[i].v; t.slot = keep[i].slot; }); layout(); }, 120); });
+newPuzzle();
+})();
+</script>
+
+</body></html>
