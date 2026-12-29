@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>快可思・擲骰畫叉</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{--bg:#141C30;--panel:#1F2A44;--soft:#2B3A5C;--fg:#FBF7EE;--mute:#B4BED6;--sun:#FFD23F;--orange:#F5A54A;--mint:#9FD3C7;--ink:#1F2A44;
+ --display:'Fredoka','Noto Sans TC',system-ui,sans-serif;--body:'Noto Sans TC',system-ui,-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);padding:12px max(14px,env(safe-area-inset-left,0px));-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.wrap{max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font:700 clamp(22px,3vw,30px) var(--display)}
+button{font-family:var(--body);color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.btn{background:var(--soft);font-weight:700;font-size:17px;padding:12px 18px;border-radius:14px;min-height:48px}
+.btn.main{background:var(--orange);color:var(--ink);font-size:20px;padding:12px 26px}
+.btn:disabled{opacity:.4;cursor:default}
+/* 選玩法 */
+.menu{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}
+.mode{background:var(--panel);border-radius:22px;overflow:hidden}
+.mode>button{background:none;width:100%;text-align:left;padding:22px;display:flex;flex-direction:column;gap:8px}
+.mode small{color:var(--orange);font-size:15px;font-weight:700}
+.mode b{font-size:25px;line-height:1.25}
+.mode span{font-size:17px;line-height:1.55;color:var(--mute)}
+.mode.on{background:var(--soft)}
+.opts{padding:0 22px 22px;display:flex;flex-direction:column;gap:10px}
+.opts .btn{background:var(--orange);color:var(--ink);text-align:left}
+.opts .btn small{display:block;color:var(--ink);font-weight:400;font-size:14px;margin-top:2px}
+.opts .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opts .nums .btn{text-align:center;padding:12px 4px}
+/* 說明列 */
+.msg{background:var(--panel);border-radius:16px;padding:12px 18px;font-size:clamp(17px,2.1vw,21px);line-height:1.5;min-height:3.9em;display:flex;flex-direction:column;justify-content:center}
+.msg b{color:var(--sun)}
+.msg.no{background:#5A2E36}
+.msg.yes{background:#1E5A50}
+.players{display:flex;gap:8px;flex-wrap:wrap}
+.pl{background:var(--panel);border-radius:14px;padding:8px 14px;font-weight:700;font-size:17px;display:flex;gap:8px;align-items:center;flex:1 1 130px}
+.pl small{font-weight:400;font-size:14px;color:var(--mute)}
+.pl.on{background:var(--sun);color:var(--ink)}
+.pl.on small{color:var(--ink)}
+.pl i{font-style:normal;font-size:13px;background:var(--orange);color:var(--ink);border-radius:8px;padding:2px 7px}
+/* 骰子 */
+.dicebar{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel);border-radius:20px;padding:12px 18px}
+.dice{display:flex;gap:clamp(8px,1.4vw,16px);align-items:center;flex-wrap:wrap}
+.die{width:clamp(44px,6.4vw,68px);height:auto;display:block;transition:transform .15s,opacity .2s}
+.die.dim{opacity:.22}
+.die.roll{animation:r .5s linear infinite}
+@keyframes r{25%{transform:rotate(12deg) translateY(-5px)}75%{transform:rotate(-12deg) translateY(4px)}}
+.plus{font:700 32px var(--display);color:var(--mute)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+/* 計分表 */
+.sheet{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:44px repeat(11,minmax(0,1fr)) minmax(0,1fr);gap:clamp(2px,.5vw,6px);align-items:center;background:var(--c);border-radius:16px;padding:7px clamp(4px,.8vw,10px)}
+.row>span{font-weight:900;font-size:22px;text-align:center;color:var(--t)}
+.cell{height:clamp(38px,5.6vw,58px);border-radius:10px;background:#FBF7EE;color:var(--d);font:700 clamp(15px,2.5vw,28px) var(--display);padding:0;position:relative}
+.cell.past{background:rgba(251,247,238,.32);color:rgba(20,28,48,.55)}
+.cell.x{background:var(--ink);color:#FBF7EE}
+.cell svg{position:absolute;inset:0;width:100%;height:100%}
+.cell b{position:relative;z-index:1;font-weight:700}
+.cell.x b{-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+.cell.pend{background:var(--sun);color:var(--ink)}
+.cell.pend b{-webkit-text-stroke:5px var(--sun);paint-order:stroke fill}
+.cell.tip{box-shadow:inset 0 0 0 4px var(--orange),0 0 0 3px var(--ink)}
+.cell.bad{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.lock{display:flex;align-items:center;justify-content:center;opacity:.75}
+.lock svg{width:clamp(18px,2.6vw,30px)}
+.row.locked{opacity:.5}
+.row.locked .lock{opacity:1}
+.foot{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;justify-content:space-between;color:var(--mute);font-size:16px}
+.pen{display:flex;gap:6px;align-items:center}
+.pen u{width:30px;height:30px;border-radius:8px;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--fg);font:700 20px var(--display)}
+.pen u.on{background:#C9453B}
+/* 加加看 */
+.sumrow{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:clamp(4px,.8vw,10px);align-items:end}
+.col{display:flex;flex-direction:column;gap:8px;align-items:stretch;height:100%;justify-content:flex-end}
+.bar{background:var(--mint);border-radius:8px 8px 0 0;min-height:0;transition:height .25s}
+.col.top .bar{background:var(--sun)}
+.col em{font:600 18px var(--display);text-align:center;color:var(--mute);font-style:normal}
+.col .btn{padding:0;height:clamp(44px,6vw,62px);font:700 clamp(18px,2.6vw,28px) var(--display);background:var(--soft)}
+.col .btn.bad{animation:sh .35s;background:#8A3A3F}
+.chart{background:var(--panel);border-radius:20px;padding:16px}
+.track{height:clamp(120px,24vh,220px);display:flex;flex-direction:column;justify-content:flex-end}
+table{border-collapse:separate;border-spacing:0 6px;width:100%;font-size:19px}
+th{color:var(--mute);font-weight:700;font-size:16px}
+td,th{padding:10px 8px;text-align:center}
+tbody tr{background:var(--panel)}
+tbody td:first-child{border-radius:12px 0 0 12px;font-weight:900}tbody td:last-child{border-radius:0 12px 12px 0;font:700 28px var(--display)}
+tr.win{background:var(--sun);color:var(--ink)}
+@media (max-width:760px){.menu{grid-template-columns:1fr}.row{grid-template-columns:22px repeat(11,minmax(0,1fr)) minmax(0,1fr)}.row>span{font-size:16px}.acts{width:100%}.acts .main{flex:1;font-size:18px;padding:12px 10px}.dicebar{padding:12px}.die{width:40px}.dice{gap:6px;flex-wrap:nowrap}.plus{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="wrap"><header><h1 id="ttl">擲骰畫叉</h1><button class="btn" id="back" hidden>換玩法</button></header><main id="m" class="wrap" style="width:100%"></main></div>
+<script>
+const $=(s,e=document)=>e.querySelector(s), M=$('#m'), rnd=()=>1+Math.floor(Math.random()*6);
+const ROWS=[{k:'r',n:'紅',c:'#C9382C',t:'#FBF7EE',d:'#B02A20',up:1},{k:'y',n:'黃',c:'#F0B92E',t:'#1F2A44',d:'#8A5E00',up:1},{k:'g',n:'綠',c:'#2A8A50',t:'#FBF7EE',d:'#1E6B3C',up:0},{k:'b',n:'藍',c:'#2F66C4',t:'#FBF7EE',d:'#24509C',up:0}];
+const NUM=r=>Array.from({length:11},(_,i)=>r.up?i+2:12-i);
+const PIP={1:[[1,1]],2:[[0,0],[2,2]],3:[[0,0],[1,1],[2,2]],4:[[0,0],[2,0],[0,2],[2,2]],5:[[0,0],[2,0],[1,1],[0,2],[2,2]],6:[[0,0],[0,1],[0,2],[2,0],[2,1],[2,2]]};
+const die=(v,bg,pip,name,cls='')=>`<svg class="die ${cls}" viewBox="0 0 68 68" role="img" aria-label="${name}${v?v+' 點':''}"><rect x="2" y="2" width="64" height="64" rx="15" fill="${bg}"/>${v?PIP[v].map(([x,y])=>`<circle cx="${18+x*16}" cy="${18+y*16}" r="6.6" fill="${pip}"/>`).join(''):`<text x="34" y="46" font-size="34" font-weight="700" text-anchor="middle" fill="${pip}">?</text>`}</svg>`;
+const white=(v,i,c)=>die(v,'#FBF7EE','#1F2A44',`白骰${i}：`,c);
+const X='<svg viewBox="0 0 40 40" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M8 8L32 32M32 8L8 32" stroke="#F5A54A" stroke-width="5" stroke-linecap="round"/></svg>';
+const LOCK=(shut,col)=>`<svg viewBox="0 0 24 24" role="img" aria-label="${shut?'已鎖住':'還沒鎖'}"><path d="${shut?'M7 11V7.5a5 5 0 0 1 10 0V11':'M7 11V7.5a5 5 0 0 1 9.6-2'}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="10.5" width="15" height="11" rx="3" fill="${col}"/></svg>`;
+const pts=n=>n*(n+1)/2;
+let G=null, timer=0;
+const say=(h,k='')=>{const e=$('#msg'); if(e){e.innerHTML=`<div>${h}</div>`; e.className='msg '+k;}};
+$('#back').onclick=menu;
+
+function menu(){
+  clearInterval(timer); G=null; $('#back').hidden=true; $('#ttl').textContent='快可思・擲骰畫叉';
+  const L=[['add','第 1 節','骰子加加看','擲兩顆白骰子，算出加起來是多少，看看哪個數最常出現。',''],
+   ['cls','第 2 節','全班一起玩一張','全班共用一張計分表，一起決定要畫哪一格。',`<button class="btn" data-go="white">只用兩顆白骰<small>擲 15 次，算算看得幾分</small></button><button class="btn" data-go="solo">白骰加彩骰<small>完整規則，沒畫到會扣分</small></button>`],
+   ['vs','第 3 節','分組對戰','大家輪流當隊長，輪到誰就點自己的計分表。',`<div class="nums">${[2,3,4].map(n=>`<button class="btn" data-go="${n}">${n} 個人</button>`).join('')}</div>`]];
+  M.innerHTML=`<div class="menu">${L.map(x=>`<div class="mode" data-m="${x[0]}"><button ${x[4]?'aria-expanded="false"':''}><small>${x[1]}</small><b>${x[2]}</b><span>${x[3]}</span></button>${x[4]?`<div class="opts" hidden>${x[4]}</div>`:''}</div>`).join('')}</div>`;
+  M.querySelectorAll('.mode>button').forEach(b=>b.onclick=()=>{ const d=b.parentNode;
+    if(d.dataset.m==='add') return addMode();
+    const open=!d.classList.contains('on');
+    M.querySelectorAll('.mode').forEach(x=>{x.classList.remove('on'); const o=$('.opts',x); if(o){o.hidden=true; $('button',x).setAttribute('aria-expanded','false');}});
+    if(open){d.classList.add('on'); $('.opts',d).hidden=false; b.setAttribute('aria-expanded','true');} });
+  M.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go; g==='white'?start(1,true):g==='solo'?start(1,false):start(+g,false);});
+}
+function spin(draw,done){ let n=0; clearInterval(timer); timer=setInterval(()=>{ if(++n>7){clearInterval(timer); done();} else draw(); },75); }
+
+/* ---------- 骰子加加看 ---------- */
+function addMode(){
+  $('#back').hidden=false; $('#ttl').textContent='骰子加加看';
+  const C=Array(13).fill(0); let a=0,b=0,wait=false,total=0,busy=false;
+  M.innerHTML=`<div class="msg" id="msg"></div><div class="dicebar"><div class="dice" id="dz"></div><div class="acts"><button class="btn main" id="roll">擲骰子</button><button class="btn" id="auto">自動擲 20 次</button><button class="btn" id="clr">重新統計</button></div></div>
+   <div class="chart"><div class="sumrow">${Array.from({length:11},(_,i)=>`<div class="col" data-n="${i+2}"><div class="track"><em>0</em><div class="bar" style="height:0"></div></div><button class="btn" aria-label="答案 ${i+2}">${i+2}</button></div>`).join('')}</div></div>`;
+  const dz=(x,y,c='')=>$('#dz').innerHTML=white(x,1,c)+'<span class="plus">＋</span>'+white(y,2,c);
+  const bars=()=>{const mx=Math.max(...C),sc=Math.max(mx,5); M.querySelectorAll('.col').forEach(c=>{const v=C[+c.dataset.n]; $('.bar',c).style.height=`calc((100% - 30px) * ${v/sc})`; $('em',c).textContent=v; c.classList.toggle('top',total>=20&&v===mx);});};
+  const btn=()=>{ $('#roll').disabled=wait||busy; $('#auto').disabled=wait||busy; };
+  const seen=()=>{const mx=Math.max(...C); return C.map((v,i)=>v===mx?i:0).filter(Boolean).join('、');};
+  const done=t=>{ say(total>=20?`${t}已經擲了 ${total} 次，出現最多次的和是 <b>${seen()}</b>。多擲幾次再看看：為什麼 2 和 12 常常比較少？`:`${t}已經擲了 ${total} 次。擲滿 20 次，再看看哪個和最常出現。`,'yes'); };
+  dz(0,0); bars(); say('按「擲骰子」，再點下面的數字，回答兩顆骰子加起來是多少。');
+  $('#roll').onclick=()=>{ busy=true; btn(); spin(()=>dz(rnd(),rnd(),'roll'),()=>{a=rnd();b=rnd();dz(a,b);busy=false;wait=true;btn();say('兩顆骰子加起來是多少？點下面的數字。');}); };
+  $('#auto').onclick=()=>{ busy=true; btn(); let n=0; clearInterval(timer); timer=setInterval(()=>{ a=rnd();b=rnd();dz(a,b);C[a+b]++;total++;bars(); if(++n>=20){clearInterval(timer);busy=false;btn();done('');} },110); };
+  $('#clr').onclick=()=>{ clearInterval(timer); C.fill(0);total=0;wait=busy=false;dz(0,0);bars();btn();say('重新開始。按「擲骰子」。'); };
+  M.querySelectorAll('.col').forEach(c=>$('button',c).onclick=()=>{ if(!wait) return; const n=+c.dataset.n;
+    if(n===a+b){ wait=false; C[n]++; total++; bars(); btn(); done(`答對了，${a} ＋ ${b} ＝ ${n}。`); }
+    else { const e=$('button',c); e.classList.remove('bad'); void e.offsetWidth; e.classList.add('bad'); setTimeout(()=>e.classList.remove('bad'),500); const hi=Math.max(a,b),lo=Math.min(a,b); say(`再算一次：從 <b>${hi}</b> 開始，往上數 <b>${lo}</b> 個。`,'no'); } });
+  window.__t={get s(){return {a,b,wait,total,C}}};
+}
+
+/* ---------- 計分表 ---------- */
+const newP=i=>({name:'',x:ROWS.map(()=>[]),lock:[0,0,0,0],pen:0});  // x[r] = 已畫叉的欄位 0..10
+const count=(p,r)=>p.x[r].length+p.lock[r];
+const score=p=>ROWS.reduce((s,_,r)=>s+pts(count(p,r)),0)-5*p.pen;
+function start(n,whiteOnly){
+  $('#back').hidden=false; $('#ttl').textContent=whiteOnly?'全班一起玩：只用白骰':n===1?'全班一起玩：白骰加彩骰':`分組對戰：${n} 個人`;
+  G={P:Array.from({length:n},(_,i)=>Object.assign(newP(),{name:n===1?'全班':`${i+1} 號`})),n,whiteOnly,cap:0,cur:0,step:0,w:[0,0],c:[0,0,0,0],shut:[0,0,0,0],pend:null,capDid:false,round:0,over:false,tip:false,busy:false};
+  M.innerHTML=`<div class="players" id="pls"></div><div class="msg" id="msg"></div><div class="dicebar"><div class="dice" id="dz"></div><div class="acts" id="acts"></div></div><div class="sheet" id="sh"></div><div class="foot" id="ft"></div>`;
+  turn();
+}
+const why=(r,i)=>{ // 不能畫的理由；可以畫傳回 ''
+  const p=G.P[G.cur],row=ROWS[r],v=NUM(row)[i],last=p.x[r].length?Math.max(...p.x[r]):-1;
+  if(G.shut[r]) return `${row.n}色這一列已經鎖住了，換別的顏色。`;
+  if(p.x[r].includes(i)) return `${v} 已經畫過了。`;
+  if(i<last) return `只能一路往右畫。${row.n}色已經畫到 <b>${NUM(row)[last]}</b>，左邊的格子不能回頭畫。`;
+  const [a,b]=G.w,c=G.c[r];
+  if(G.step===1&&v!==a+b) return `再算一次：兩顆白骰是 <b>${a}</b> 和 <b>${b}</b>，加起來不是 ${v}。`;
+  if(G.step===2&&v!==a+c&&v!==b+c) return `${row.n}色的骰子是 <b>${c}</b>，選一顆白骰（<b>${a}</b> 或 <b>${b}</b>）加起來，都不是 ${v}。`;
+  if(i===10&&p.x[r].length<5) return `最右邊的 ${v} 要先畫滿 <b>5 個叉</b>才能畫，${row.n}色現在有 ${p.x[r].length} 個。`;
+  return '';
+};
+const legal=()=>{const o=[]; if(G.step) ROWS.forEach((_,r)=>{for(let i=0;i<11;i++) if(!why(r,i)) o.push([r,i]);}); return o;};
+function dice(roll){
+  const s1=G.step===1,s2=G.step===2,cl=roll?'roll':'';
+  $('#dz').innerHTML=white(G.w[0],1,cl)+(G.whiteOnly||s1?'<span class="plus">＋</span>':'')+white(G.w[1],2,cl)+(G.whiteOnly?'':'<span style="width:10px"></span>'+ROWS.map((r,i)=>G.shut[i]?'':die(G.c[i],r.c,r.t,`${r.n}骰：`,cl+(s1?' dim':''))).join(''));
+}
+function view(){
+  const p=G.P[G.cur], tips=G.tip?legal():[];
+  $('#pls').innerHTML=G.n>1?G.P.map((q,i)=>`<div class="pl ${i===G.cur&&!G.over?'on':''}">${q.name}${i===G.cap?'<i>隊長</i>':''}<small>${q.x.flat().length} 個叉${q.pen?`，扣 ${q.pen*5} 分`:''}</small></div>`).join(''):'';
+  $('#pls').hidden=G.n===1;
+  $('#sh').innerHTML=ROWS.map((row,r)=>{const last=p.x[r].length?Math.max(...p.x[r]):-1;
+    return `<div class="row ${G.shut[r]?'locked':''}" style="--c:${row.c};--t:${row.t};--d:${row.d}"><span>${row.n}</span>${NUM(row).map((v,i)=>{const x=p.x[r].includes(i),pe=G.pend&&G.pend[0]===r&&G.pend[1]===i;
+      return `<button class="cell ${x?'x':pe?'pend':i<last?'past':''} ${tips.some(t=>t[0]===r&&t[1]===i)?'tip':''}" data-r="${r}" data-i="${i}" aria-label="${row.n}色 ${v}${x?'，已畫叉':''}">${x||pe?X.replace('#F5A54A',pe?'#C9382C':'#F5A54A'):''}<b>${v}</b></button>`;}).join('')}<div class="lock">${LOCK(G.shut[r]||p.lock[r],row.t)}</div></div>`;}).join('');
+  $('#sh').querySelectorAll('.cell').forEach(b=>b.onclick=()=>tap(+b.dataset.r,+b.dataset.i,b));
+  $('#ft').innerHTML=(G.whiteOnly?`<span>第 ${Math.min(G.round,15)} 次，一共 15 次</span>`:`<span class="pen">沒畫到，扣 5 分：${[0,1,2,3].map(i=>`<u class="${i<p.pen?'on':''}">${i<p.pen?'×':''}</u>`).join('')}</span>`)+`<span>畫滿 5 個叉，才能畫最右邊的數，把那一列鎖住</span>`;
+  acts();
+}
+function acts(){
+  const A=$('#acts');
+  if(!G.step){ A.innerHTML=`<button class="btn main" id="go">擲骰子</button>`; $('#go').disabled=G.busy; $('#go').onclick=roll; return; }
+  const nx=G.whiteOnly?'':G.step===1?(G.cur===lastOf()?'，進到第二步':'，換下一位'):G.n>1?'，換下一位隊長':'';
+  A.innerHTML=`<button class="btn" id="hint">提示一下</button><button class="btn main" id="ok">${G.pend?'畫好了':'這次不畫'}${nx}</button>`;
+  $('#hint').onclick=()=>{ G.tip=true; const L=legal(),[a,b]=G.w; view();
+    say(G.step===1?`${a} ＋ ${b} ＝ <b>${a+b}</b>。${L.length?'有橘框的格子都可以畫，選一格，或這次不畫。':'這次沒有格子可以畫。'}`:L.length?'有橘框的格子都可以畫。找找看，是哪顆白骰加哪顆彩骰？':'這次沒有格子可以畫。'); };
+  $('#ok').onclick=ok;
+}
+const lastOf=()=>(G.cap+G.n-1)%G.n;
+function turn(){ G.step=0;G.cur=G.cap;G.pend=null;G.tip=false;G.capDid=false;G.w=[0,0];G.c=[0,0,0,0];G.busy=false; dice(); view();
+  say(G.whiteOnly?'按「擲骰子」。全班一起算兩顆白骰的和，再決定要畫哪一列。':G.n===1?'按「擲骰子」。':`<b>${G.P[G.cap].name}</b>當隊長，請你擲骰子。`); }
+function roll(){ if(G.busy) return; G.busy=true; acts(); G.round++;
+  spin(()=>{G.w=[rnd(),rnd()];G.c=G.c.map(rnd);dice(true);},()=>{ if(!G) return; G.w=[rnd(),rnd()];G.c=G.c.map(rnd);G.busy=false;G.step=1;G.cur=G.cap;ask(); }); }
+function ask(){ G.pend=null;G.tip=false;dice();view(); const p=G.P[G.cur];
+  say(G.step===1?(G.whiteOnly?'兩顆白骰加起來是多少？在四列裡選一格來畫，也可以不畫。':`第一步，看白骰：<b>${G.n>1?p.name:'全班'}</b>，兩顆加起來是多少？選一列畫叉，也可以不畫。`)
+    :`第二步，${G.n>1?`只有隊長 <b>${p.name}</b> 可以畫`:'加上彩骰'}：選一顆白骰，加一顆彩骰，畫在那個顏色的列。`); }
+function tap(r,i,b){ if(!G||G.over) return; if(!G.step){ say('先擲骰子。'); return; }
+  if(G.pend&&G.pend[0]===r&&G.pend[1]===i){ G.pend=null; view(); say('收回來了，可以重新選。'); return; }
+  const w=why(r,i); if(w){ b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); say(w,'no'); return; }
+  G.pend=[r,i]; const p=G.P[G.cur],last=p.x[r].length?Math.max(...p.x[r]):-1,skip=i-last-1,v=NUM(ROWS[r])[i];
+  view(); say(i===10?`可以畫 ${v}，還能把${ROWS[r].n}色鎖起來，鎖頭也算一個叉！`:`對，可以畫${ROWS[r].n}色的 <b>${v}</b>。${skip?`會跳過 <b>${skip}</b> 格，跳過的就不能再畫了。`:'一格都沒有跳過。'}想換一格，直接點別的。`,'yes'); }
+function ok(){ const p=G.P[G.cur];
+  if(G.pend){ const [r,i]=G.pend; p.x[r].push(i); if(i===10) p.lock[r]=1; if(G.cur===G.cap) G.capDid=true; }
+  G.pend=null;
+  if(G.step===1){
+    if(G.cur!==lastOf()){ G.cur=(G.cur+1)%G.n; return ask(); }
+    shut(); if(ended()) return finish();
+    if(G.whiteOnly) return G.round>=15?finish():turn();
+    G.step=2; G.cur=G.cap; return ask();
+  }
+  shut(); if(!G.capDid) p.pen++;
+  if(ended()) return finish();
+  const miss=!G.capDid,nm=p.name; G.cap=(G.cap+1)%G.n; turn();
+  if(miss) say(`${G.n>1?nm:'這一次'}兩步都沒有畫，扣 5 分。${G.n>1?`換 <b>${G.P[G.cap].name}</b> 當隊長，請你擲骰子。`:'再擲一次。'}`,'no');
+}
+function shut(){ G.P.forEach(p=>p.lock.forEach((v,r)=>{if(v) G.shut[r]=1;})); }
+const ended=()=>G.shut.filter(Boolean).length>=2||G.P.some(p=>p.pen>=4);
+function finish(){ G.over=true; const S=G.P.map(score),mx=Math.max(...S),two=G.shut.filter(Boolean).length>=2;
+  const w=G.P.filter((_,i)=>S[i]===mx).map(p=>p.name).join('、');
+  M.innerHTML=`<div class="msg yes" id="msg"><div>${two?'有兩個顏色鎖住了，':G.P.some(p=>p.pen>=4)?'有人扣了 4 次分，':'15 次擲完了，'}遊戲結束。${G.n>1?`<b>${w}</b> 分數最高！`:`一共得到 <b>${mx}</b> 分！`}</div></div>
+   <table><thead><tr><th></th>${ROWS.map(r=>`<th>${r.n}</th>`).join('')}${G.whiteOnly?'':'<th>扣分</th>'}<th>總分</th></tr></thead><tbody>${G.P.map((p,i)=>`<tr class="${G.n>1&&S[i]===mx?'win':''}"><td>${p.name}</td>${ROWS.map((_,r)=>`<td>${count(p,r)} 個叉<br>${pts(count(p,r))} 分</td>`).join('')}${G.whiteOnly?'':`<td>${p.pen?'−'+p.pen*5:0}</td>`}<td>${S[i]}</td></tr>`).join('')}</tbody></table>
+   <div class="msg"><div>得分的規律：1 個叉 1 分，2 個 3 分，3 個 6 分，4 個 10 分……每多一個叉，加的分數就多 1。</div></div>
+   <div class="acts"><button class="btn main" id="again">再玩一次</button></div>`;
+  const n=G.n,wo=G.whiteOnly; $('#again').onclick=()=>start(n,wo);
+}
+window.__q={get G(){return G},legal,score,why};
+menu();
+</script></body></html>
