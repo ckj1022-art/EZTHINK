@@ -4031,6 +4031,8 @@ document.addEventListener('click', e => {
 fillJump();
 window.addEventListener('hashchange', route);
 window.addEventListener('popstate', route);
+// 一打開網頁先看到年級選單，翻頁書要從卡片點進去
+try { if (location.hash === '#flipbook') history.replaceState(null, '', '#home'); } catch(e) {}
 route();
 </script>
 
