@@ -239,6 +239,8 @@ td.t{font-variant-numeric:tabular-nums;white-space:nowrap}
 .crumb{font-size:14px;color:var(--ink-soft);padding-top:18px}
 .crumb a{color:var(--teal);text-decoration:none;font-weight:700}
 .grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;padding-block:20px 40px}
+.grade-card.gbook .gn,.grade-card.gbook .go{color:#B03A5B}
+.grade-card.gbook .gn svg{display:block}
 .grade-card{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:26px 26px 22px;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
 .grade-card:hover{transform:translateY(-2px);border-color:var(--accent)}
 .grade-card .gn{grid-row:span 4;font-family:var(--f-num);font-size:72px;line-height:1;font-weight:600;color:var(--accent)}
@@ -3796,7 +3798,17 @@ function entry(){
       <span class="gs">${L.length} 個活動・${n} 節${bk?'・'+bk+' 本繪本':'・數學奠基活動'}</span><span class="gd">${GR[g].sub}</span><span class="go">進入${GR[g].name} →</span></a>`; };
   app.innerHTML = `<section class="hero"><h1>易思數學・校訂課程</h1>
     <p>一、二年級以繪本、桌遊與操作活動為主；三到五年級以師大「數學奠基活動模組」為本。先選年級，再點活動，就能查看教學流程、教學提問、上課投影與學習單。</p></section>
-    <section class="grades">${[1,2,3,4,5].map(card).join('')}</section>${ENTRY_EXTRA()}`;
+    <section class="grades">${[1,2,3,4,5].map(card).join('')}
+      <a class="grade-card gbook" href="#flipbook"><span class="gn"><svg viewBox="0 0 60 60" width="52" height="60" role="img" aria-label="翻開的書"><path d="M30 14C22 7 12 6 3 9v36c9-3 19-2 27 5z" fill="currentColor"/><path d="M30 14c8-7 18-8 27-5v36c-9-3-19-2-27 5z" fill="currentColor" opacity=".55"/></svg></span><span class="gt">繪本翻頁書</span>
+      <span class="gs">各年級共用</span><span class="gd">把繪本簡報（.pptx）變成可以翻頁的書，放大到整個畫面，適合投影共讀。</span><span class="go">打開翻頁書 →</span></a></section>${ENTRY_EXTRA()}`;
+  syncJump(0);
+  window.scrollTo(0,0);
+}
+function flipView(){
+  setGrade(0);
+  app.innerHTML = `<nav class="crumb"><a href="#home">年級選單</a> › 繪本翻頁書</nav>
+    <section class="gbox frame"><iframe src="games/flipbook.html" title="繪本翻頁書" allow="fullscreen"></iframe></section>
+    <p class="gback"><a href="#home">← 回到年級選單</a></p>`;
   syncJump(0);
   window.scrollTo(0,0);
 }
@@ -4001,6 +4013,7 @@ function show_(id){
   const pm=/^play-(\w+)$/.exec(id);
   if (pm && GAMES[pm[1]]) return gameView(pm[1]);
   if (/^g[1-5]$/.test(id)) return gradeHome(+id[1]);
+  if (id==='flipbook') return flipView();
   const a = byId(id);
   a ? activity(a) : entry();
 }

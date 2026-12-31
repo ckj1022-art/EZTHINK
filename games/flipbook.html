@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>繪本翻頁書</title>
+<meta name="claude:search" content="把繪本簡報（.pptx）變成可以翻頁的電子書，投影共讀用。老師在自己的電腦選檔案，頁面會放大到整個螢幕，左右翻頁，也能遮住答案再點開。檔案只留在自己的裝置，不會上傳。深色閱讀畫面，像翻頁書、flipbook、電子繪本閱讀器。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2B1F3A;--panel:#3D2D52;--soft:#523E6C;--ink:#FFF8EC;--mute:#CDBFDD;--go:#FFC24B;--on:#2B1F3A}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'Noto Sans TC',system-ui,'PingFang TC','Microsoft JhengHei',sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:var(--soft);border-radius:14px;min-height:48px;padding:8px 18px;font-weight:700;cursor:pointer}
+button:focus-visible,label:focus-within{outline:3px solid var(--go);outline-offset:3px}
+button:disabled{opacity:.35;cursor:default}
+.go{background:var(--go);color:var(--on)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#home{height:100%;overflow:auto;display:grid;place-items:center;padding:24px max(20px,env(safe-area-inset-left))}
+#home>div{width:min(760px,100%);display:grid;gap:22px}
+h1{font-size:clamp(34px,6vw,50px);line-height:1.1;margin:0;font-weight:900}
+#home p{margin:0;color:var(--mute)}
+#drop{display:grid;gap:10px;justify-items:center;text-align:center;background:var(--panel);border-radius:26px;padding:34px 22px;cursor:pointer}
+#drop.over{background:var(--soft)}
+#drop svg{width:min(210px,50vw);height:auto}
+#drop b{background:var(--go);color:var(--on);border-radius:14px;padding:10px 26px;font-size:20px}
+#drop input{position:absolute;opacity:0;width:1px;height:1px}
+#say{min-height:1.6em;color:var(--go)!important;font-weight:700}
+#shelf h2{font-size:19px;margin:0 0 10px}
+#books{display:grid;gap:10px}
+.bk{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:18px;padding:10px 12px}
+.bk img{width:60px;height:52px;object-fit:cover;border-radius:8px;background:var(--soft)}
+.bk span{flex:1;font-weight:700;overflow-wrap:anywhere}
+.bk small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+</style>
+<div id="home"><div>
+ <h1>繪本翻頁書</h1>
+ <label id="drop"><svg viewBox="0 0 210 120" aria-hidden="true"><path d="M105 22C82 6 44 6 14 16v88c30-10 68-10 91 6z" fill="#FFF8EC"/><path d="M105 22c23-16 61-16 91-6v88c-30-10-68-10-91 6z" fill="#F0E2CB"/><path d="M105 22C118 4 140 0 158 4L140 92C126 90 114 98 105 110z" fill="#FFC24B"/><circle cx="58" cy="50" r="17" fill="#E9694F"/><path d="M30 84c18-6 38-6 56 0" stroke="#523E6C" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
+  <b>選繪本簡報檔</b><span>選 .pptx 檔，或把檔案拖到這裡</span><input id="file" type="file" accept=".pptx"></label>
+ <p id="say" role="status"></p>
+ <div id="shelf" hidden><h2>這台裝置看過的書</h2><div id="books"></div></div>
+ <p>檔案只在這台裝置上打開，不會上傳，別人開這個網頁也看不到你的書。</p>
+</div></div>
+
+<style>
+#read{height:100%;display:grid;grid-template-rows:1fr auto;touch-action:pan-y}
+#stage{position:relative;overflow:hidden;perspective:2600px}
+#book{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transition:transform .55s ease}
+.face{position:absolute;overflow:hidden;background:#fff;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.face img{position:absolute;top:0;height:100%;max-width:none;pointer-events:none;-webkit-user-drag:none}
+.face::after{content:"";position:absolute;inset:0;pointer-events:none}
+.face.L::after{background:linear-gradient(to left,rgba(40,20,20,.28),rgba(40,20,20,0) 7%)}
+.face.R::after{background:linear-gradient(to right,rgba(40,20,20,.28),rgba(40,20,20,0) 7%)}
+.leaf{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;z-index:3}
+.leaf .face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cov{position:absolute;z-index:2;padding:0;min-height:0;background:#7A5BA8;color:#fff;font-weight:900;display:grid;place-items:center;line-height:1}
+.cov.off{background:transparent;color:transparent}
+#bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px max(12px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom));background:var(--panel)}
+#prev,#next{min-width:104px}
+#pg{min-width:108px}
+#pick{position:absolute;inset:auto 0 0 0;max-height:78%;overflow:auto;background:var(--panel);padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;z-index:9}
+#pick button{padding:8px;display:grid;gap:6px;justify-items:center;min-height:0}
+#pick button.on{background:var(--go);color:var(--on)}
+#pick div{display:flex;height:74px;justify-content:center}#pick img{height:100%;width:auto;max-width:100%}
+@media(max-width:640px){#bar button{padding:8px 12px}#prev,#next,#pg{min-width:0}}
+</style>
+<div id="read" hidden>
+ <div id="stage"><div id="book"></div><div id="pick" hidden></div></div>
+ <div id="bar"><button id="home2">換一本</button><button id="pg" aria-expanded="false">選頁</button><button id="prev">上一頁</button><button id="next" class="go">下一頁</button><button id="one">放大看單頁</button><button id="full">全螢幕</button></div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i), P='http://schemas.openxmlformats.org/presentationml/2006/main', A='http://schemas.openxmlformats.org/drawingml/2006/main', R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---- 讀 .pptx（它是一個 zip） ---- */
+async function unzip(file){
+  const n=file.size,t=new DataView(await file.slice(Math.max(0,n-66000)).arrayBuffer());let e=t.byteLength-22;
+  while(e>=0&&t.getUint32(e,true)!==0x06054b50)e--; if(e<0)throw Error('zip');
+  const off=t.getUint32(e+16,true),d=new DataView(await file.slice(off,off+t.getUint32(e+12,true)).arrayBuffer()),m={},td=new TextDecoder();
+  for(let p=0;p+46<=d.byteLength&&d.getUint32(p,true)===0x02014b50;){
+    const nl=d.getUint16(p+28,true);
+    m[td.decode(new Uint8Array(d.buffer,p+46,nl))]={k:d.getUint16(p+10,true),s:d.getUint32(p+20,true),o:d.getUint32(p+42,true)};
+    p+=46+nl+d.getUint16(p+30,true)+d.getUint16(p+32,true);
+  }
+  const get=async(name,type)=>{const f=m[name]; if(!f)throw Error(name);
+    const h=new DataView(await file.slice(f.o,f.o+30).arrayBuffer()),s=f.o+30+h.getUint16(26,true)+h.getUint16(28,true),b=file.slice(s,s+f.s);
+    return new Response(f.k===8?b.stream().pipeThrough(new DecompressionStream('deflate-raw')):b.stream(),{headers:{'content-type':type||'text/plain'}});};
+  return {text:async x=>(await get(x)).text(),blob:async(x,t)=>(await get(x,t)).blob()};
+}
+const xml=s=>new DOMParser().parseFromString(s,'text/xml');
+const rels=(s,base)=>Object.fromEntries([...xml(s).getElementsByTagName('Relationship')].map(r=>{const t=r.getAttribute('Target');return[r.getAttribute('Id'),t[0]==='/'?t.slice(1):new URL(t,'http://x/'+base).pathname.slice(1)]}));
+const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp'};
+function boxes(doc){ // 投影片上的圖片和「點一下消失」的遮蓋，換算成整張投影片的座標
+  const pics=[],cov=[],exit=new Set();
+  for(const c of doc.getElementsByTagNameNS(P,'cTn'))if(c.getAttribute('presetClass')==='exit')for(const t of c.getElementsByTagNameNS(P,'spTgt'))exit.add(t.getAttribute('spid'));
+  const xf=(n,g)=>{const x=n&&[...n.children].find(c=>c.localName==='xfrm');if(!x)return null;const q=k=>{const e=[...x.children].find(c=>c.localName===k);return e?[+(e.getAttribute('x')??e.getAttribute('cx')),+(e.getAttribute('y')??e.getAttribute('cy'))]:[0,0]};return g?[q('off'),q('ext'),q('chOff'),q('chExt')]:[q('off'),q('ext')]};
+  const kid=(n,k)=>[...n.children].find(c=>c.localName===k);
+  const walk=(n,f)=>{for(const c of n.children){
+    if(c.localName==='grpSp'){const g=xf(kid(c,'grpSpPr'),1);if(!g||!g[3][0]){walk(c,f);continue}const sx=g[1][0]/g[3][0],sy=g[1][1]/(g[3][1]||1);walk(c,b=>f([g[0][0]+(b[0]-g[2][0])*sx,g[0][1]+(b[1]-g[2][1])*sy,b[2]*sx,b[3]*sy]));}
+    else if(c.localName==='pic'||c.localName==='sp'){const q=xf(kid(c,'spPr'));if(!q)continue;const b=f([...q[0],...q[1]]);
+      if(c.localName==='pic'){const l=c.getElementsByTagNameNS(A,'blip')[0];l&&pics.push({b,id:l.getAttributeNS(R,'embed')});}
+      else{const id=c.getElementsByTagNameNS(P,'cNvPr')[0]?.getAttribute('id'),g=c.getElementsByTagNameNS(A,'prstGeom')[0]?.getAttribute('prst');if(exit.has(id))cov.push({b,round:g==='ellipse'});}}
+  }};
+  walk(doc.getElementsByTagNameNS(P,'spTree')[0],b=>b); return{pics,cov};
+}
+async function load(file){
+  const z=await unzip(file),base='ppt/presentation.xml',pr=xml(await z.text(base)),pm=rels(await z.text('ppt/_rels/presentation.xml.rels'),base);
+  const W=+pr.getElementsByTagNameNS(P,'sldSz')[0].getAttribute('cx'),ids=[...pr.getElementsByTagNameNS(P,'sldId')].map(s=>pm[s.getAttributeNS(R,'id')]),out=[];
+  for(const [i,name] of ids.entries()){
+    say(`正在打開，第 ${i+1} 張，共 ${ids.length} 張`);
+    const doc=xml(await z.text(name)); if(doc.documentElement.getAttribute('show')==='0')continue;
+    const rl=rels(await z.text(name.replace('slides/','slides/_rels/')+'.rels'),name),{pics,cov}=boxes(doc);
+    let big=pics.filter(p=>p.b[2]>W*.25&&MIME[(rl[p.id]||'').split('.').pop().toLowerCase()]).sort((a,b)=>b.b[2]*b.b[3]-a.b[2]*a.b[3]);
+    if(!big.length)continue;
+    const pair=big[1]&&big[1].b[2]*big[1].b[3]>big[0].b[2]*big[0].b[3]*.6&&Math.abs(big[0].b[0]-big[1].b[0])>big[0].b[2]*.6;
+    big=(pair?big.slice(0,2):big.slice(0,1)).sort((a,b)=>a.b[0]-b.b[0]);
+    const one=[];
+    for(const p of big){
+      const blob=await z.blob(rl[p.id],MIME[rl[p.id].split('.').pop().toLowerCase()]),im=await createImageBitmap(blob),ar=im.width/im.height;im.close();
+      const [x,y,w,h]=p.b;
+      one.push({blob,ar,cov:cov.map(c=>({x:(c.b[0]-x)/w,y:(c.b[1]-y)/h,w:c.b[2]/w,h:c.b[3]/h,round:c.round})).filter(c=>c.x+c.w/2>0&&c.x+c.w/2<1&&c.y+c.h/2>0&&c.y+c.h/2<1)});
+    }
+    out.push(one);
+  }
+  if(!out.length)throw Error('none'); return out;
+}
+
+/* ---- 書架：存在這台裝置 ---- */
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('picture-flipbook',1);r.onupgradeneeded=()=>r.result.createObjectStore('b',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(m,f)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('b',m),q=f(t.objectStore('b'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+async function shelf(){
+  let L=[];try{L=await tx('readonly',s=>s.getAll())}catch{}
+  $('shelf').hidden=!L.length;$('books').replaceChildren(...L.sort((a,b)=>b.at-a.at).map(b=>{
+    const d=document.createElement('div');d.className='bk';const im=new Image();im.alt='';im.src=URL.createObjectURL(b.pages[0][0].blob);im.onload=()=>URL.revokeObjectURL(im.src);
+    const s=document.createElement('span');s.textContent=b.name;const q=document.createElement('small');q.textContent=`封面和 ${b.pages.length-1} 個跨頁`;s.append(q);
+    const o=document.createElement('button');o.className='go';o.textContent='打開';o.onclick=()=>open(b.pages,b.name);
+    const x=document.createElement('button');x.textContent='移除';x.setAttribute('aria-label','從這台裝置移除 '+b.name);x.onclick=async()=>{try{await tx('readwrite',s=>s.delete(b.name))}catch{}shelf()};
+    d.append(im,s,o,x);return d}));
+}
+const say=t=>$('say').textContent=t;
+async function take(f){
+  if(!f)return; if(!/\.pptx$/i.test(f.name)){say(/\.ppt$/i.test(f.name)?'這是舊的 .ppt 檔，請先在 PowerPoint 另存成 .pptx。':'請選 .pptx 檔。');return}
+  if(!self.DecompressionStream){say('這個瀏覽器太舊，請更新，或改用新版 Chrome、Edge、Safari。');return}
+  say('正在打開…');
+  try{const pages=await load(f),name=f.name.replace(/\.pptx$/i,'').replace(/[_ ]*ppt$/i,'');
+    let kept=true;try{await tx('readwrite',s=>s.put({name,pages,at:Date.now()}))}catch{kept=false}
+    say(kept?'':'這台裝置沒辦法記住這本書，下次要再選一次檔案。');open(pages,name);
+  }catch(e){console.error(e);say(e.message==='none'?'這份簡報裡沒有找到整頁的圖片，沒辦法做成翻頁書。':'這個檔案打不開，請確認它能在 PowerPoint 正常開啟。')}
+}
+$('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
+for(const n of['dragover','drop','dragleave'])addEventListener(n,e=>{e.preventDefault();$('drop').classList.toggle('over',n==='dragover');if(n==='drop'&&!$('home').hidden)take(e.dataTransfer.files[0])});
+
+/* ---- 翻頁 ---- */
+let S=[],at=0,side=0,single=false,busy=false,urls=[],shown=new Set();
+// 每一面：{u 圖, ar 比例, half 0整張 1左半 2右半, cov}
+function open(pages,name){
+  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];shown.clear();
+  const u=b=>{const x=URL.createObjectURL(b);urls.push(x);return x};
+  S=pages.map((o,i)=>{
+    if(o.length===2)return{L:{u:u(o[0].blob),ar:o[0].ar,half:0,cov:o[0].cov},R:{u:u(o[1].blob),ar:o[1].ar,half:0,cov:o[1].cov}};
+    const g=u(o[0].blob);
+    if(i===0)return{L:null,R:{u:g,ar:o[0].ar,half:0,cov:o[0].cov}};
+    return{L:{u:g,ar:o[0].ar/2,half:1,cov:o[0].cov},R:{u:g,ar:o[0].ar/2,half:2,cov:o[0].cov}};
+  });
+  at=0;side=1;$('home').hidden=true;$('read').hidden=false;$('pick').hidden=true;document.title=name+'・繪本翻頁書';
+  $('pick').replaceChildren(...S.map((s,i)=>{const b=document.createElement('button'),d=document.createElement('div');
+    const fs=!s.L||s.L.half?[s.R]:[s.L,s.R];fs.forEach(f=>{const m=new Image();m.loading='lazy';m.alt='';m.src=f.u;d.append(m)});
+    b.append(d,i?`第 ${i} 個跨頁`:'封面');b.onclick=()=>{$('pick').hidden=true;$('pg').setAttribute('aria-expanded','false');at=i;side=s.L?0:1;draw()};return b}));
+  draw();
+}
+const size=s=>{ // 這個跨頁每一面的寬高
+  const W=$('stage').clientWidth-24,H=$('stage').clientHeight-24,f=s.L||s.R,half=f.half>0,ar=s.L?(s.L.ar+s.R.ar)/2:s.R.ar,n=single&&!half||!s.L?1:2;
+  const h=Math.min(H,W/(ar*n));return{w:h*ar,h};
+};
+function face(s,k){
+  const f=s[k],d=document.createElement('div');d.className='face '+k;if(!f)return null;
+  const z=size(s);Object.assign(d.style,{width:z.w+'px',height:z.h+'px',top:-z.h/2+'px',left:(k==='L'?-z.w:0)+'px'});
+  const m=new Image();m.alt='';m.src=f.u;m.style.width=(f.half?z.w*2:z.w)+'px';m.style.left=(f.half===2?-z.w:0)+'px';d.append(m);
+  f.cov.forEach((c,i)=>{let x=c.x,w=c.w;if(f.half){x=x*2-(f.half===2?1:0);w*=2;if(x+w/2<0||x+w/2>1)return}
+    const id=f.u+i,b=document.createElement('button');b.className='cov'+(shown.has(id)?' off':'');b.textContent='？';b.setAttribute('aria-label','遮住的地方，點一下打開或蓋回去');
+    Object.assign(b.style,{left:x*100+'%',top:c.y*100+'%',width:w*100+'%',height:c.h*100+'%',borderRadius:c.round?'50%':'10px',fontSize:c.h*z.h*.5+'px'});
+    b.onclick=e=>{e.stopPropagation();shown.has(id)?shown.delete(id):shown.add(id);b.classList.toggle('off')};d.append(b)});
+  return d;
+}
+function aim(){const s=S[at],z=size(s),half=(s.L||s.R).half;$('book').style.transform=`translateX(${!s.L?-z.w/2:single&&!half?(side?-z.w/2:z.w/2):0}px)`}
+const turnsPage=()=>single&&!(S[at].L||S[at].R).half&&S[at].L;
+function bar(){
+  const end=at===S.length-1&&(!turnsPage()||side===1);$('prev').disabled=at===0;$('next').disabled=end;
+  $('pg').textContent=at?`第 ${at} / ${S.length-1} 頁`:'封面';$('one').textContent=single?'看整個跨頁':'放大看單頁';
+  [...$('pick').children].forEach((b,i)=>b.classList.toggle('on',i===at));
+}
+function draw(){$('book').replaceChildren(...[face(S[at],'L'),face(S[at],'R')].filter(Boolean));aim();bar();
+  for(const s of[S[at+1],S[at-1]])if(s)for(const f of[s.L,s.R])if(f){const m=new Image();m.src=f.u;m.decode?.().catch(()=>{})}}
+async function go(d){
+  if(busy)return; if(!$('pick').hidden){$('pick').hidden=true;$('pg').setAttribute('aria-expanded','false')}
+  if(turnsPage()&&(d>0?side===0:side===1)){side=d>0?1:0;aim();bar();return}
+  const a=S[at],b=S[at+d];if(!b)return;busy=true;
+  const under=[face(d>0?a:b,'L'),face(d>0?b:a,'R')].filter(Boolean),leaf=document.createElement('div');leaf.className='leaf';
+  const front=face(d>0?a:b,'R'),back=face(d>0?b:a,'L');
+  if(front)leaf.append(front);if(back){back.style.left='0px';back.style.transform='rotateY(180deg)';back.style.transformOrigin='0 50%';leaf.append(back)}
+  $('book').replaceChildren(...under,leaf);at+=d;side=!S[at].L?1:d>0?0:1;aim();bar();
+  if(!calm())await leaf.animate([{transform:`rotateY(${d>0?0:-180}deg)`},{transform:`rotateY(${d>0?-180:0}deg)`}],{duration:750,easing:'cubic-bezier(.45,.05,.35,1)',fill:'forwards'}).finished.catch(()=>{});
+  busy=false;draw();
+}
+$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
+$('one').onclick=()=>{if(busy)return;single=!single;side=S[at].L?0:1;draw()};
+$('pg').onclick=()=>{const h=$('pick').hidden=!$('pick').hidden;$('pg').setAttribute('aria-expanded',!h)};
+$('home2').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();$('read').hidden=true;$('home').hidden=false;document.title='繪本翻頁書';shelf()};
+if(!document.documentElement.requestFullscreen)$('full').hidden=true;
+$('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch?.(()=>{$('full').hidden=true})};
+document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'離開全螢幕':'全螢幕');
+let x0=null;$('stage').onpointerdown=e=>{x0=e.target.closest('.cov,#pick')?null:e.clientX};
+$('stage').onpointerup=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(Math.abs(d)>40)go(d<0?1:-1);else go(e.clientX>innerWidth/2?1:-1)};
+addEventListener('keydown',e=>{if($('read').hidden)return;const k=e.key;if(k==='ArrowRight'||k==='PageDown'||k===' '&&e.target===document.body){e.preventDefault();go(1)}else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(-1)}});
+const ro=new ResizeObserver(()=>{if(!$('read').hidden&&!busy)draw()});ro.observe($('stage'));
+shelf();
+}
+</script></body></html>
